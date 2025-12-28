@@ -12,7 +12,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(seconds: 30), () {
+    Future.delayed(const Duration(seconds: 5), () {
       if (!mounted) return;
       Navigator.of(context).pushReplacementNamed('/dashboard');
     });
@@ -40,8 +40,8 @@ class _SplashScreenState extends State<SplashScreen> {
                 children: [
                   Image.asset(
                     AppAssets.logo,
-                    width: 200, // made logo a bit bigger
-                    height: 200,
+                    width: 300,
+                    height: 300,
                     fit: BoxFit.contain,
                   ),
                   const SizedBox(height: 16),
