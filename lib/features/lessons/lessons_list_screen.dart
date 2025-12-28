@@ -17,7 +17,7 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
     lessons = [
       {
         'number': '1.',
-        'title': 'مقدمة عن بايثون',
+        'title': 'مقدمة عن بايثون 1',
         'subtitle': 'مبتدئ / 28 درس',
         'duration': '30min',
         'rating': '4.9',
@@ -26,7 +26,7 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
       },
       {
         'number': '2.',
-        'title': 'مقدمة عن بايثون',
+        'title': 'مقدمة عن بايثون 2',
         'subtitle': 'متوسط / 24 درس',
         'duration': '42min',
         'rating': '4.8',
@@ -35,7 +35,7 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
       },
       {
         'number': '3.',
-        'title': 'مقدمة عن بايثون',
+        'title': 'مقدمة عن بايثون 3',
         'subtitle': 'مبتدئ / 16 درس',
         'duration': '28min',
         'rating': '4.6',
@@ -44,7 +44,7 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
       },
       {
         'number': '4.',
-        'title': 'مقدمة عن بايثون',
+        'title': 'مقدمة عن بايثون 4',
         'subtitle': 'مبتدئ / 39 درس',
         'duration': '34min',
         'rating': '4.9',
@@ -62,13 +62,12 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
 
   void _toggleHighlight(int index) {
     setState(() {
-      // Remove highlight from all others
       for (int i = 0; i < lessons.length; i++) {
         if (i != index) {
           lessons[i]['isHighlighted'] = false;
         }
       }
-      // Toggle the selected one
+
       lessons[index]['isHighlighted'] = !lessons[index]['isHighlighted'];
     });
   }
