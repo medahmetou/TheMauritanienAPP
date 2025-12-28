@@ -32,10 +32,7 @@ class SignupScreen extends StatelessWidget {
                   const Text(
                     'إنشاء حساب جديد',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                   ),
 
                   const SizedBox(height: 24),
@@ -98,7 +95,7 @@ class SignupScreen extends StatelessWidget {
                   // زر إنشاء حساب
                   ElevatedButton(
                     onPressed: () {
-                      // لاحقًا: API / Validation
+                      Navigator.pushNamed(context, '/dashboard');
                     },
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -124,19 +121,18 @@ class SignupScreen extends StatelessWidget {
                   //     'لديك حساب؟ سجل الدخول',
                   //   ),
                   // ),
-
                   Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text(' لديك حساب؟'),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.pushNamed(context, '/login');
-                          },
-                          child: const Text('تسجيل الدخول'),
-                        ),
-                      ],
-                    ),
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text(' لديك حساب؟'),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pushNamed(context, '/login');
+                        },
+                        child: const Text('تسجيل الدخول'),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),

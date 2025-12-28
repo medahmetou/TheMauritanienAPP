@@ -17,9 +17,9 @@ class _LoginScreenState extends State<LoginScreen> {
   void _login() {
     if (_formKey.currentState!.validate()) {
       // لاحقًا: ربط بـ API أو JWT
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم تسجيل الدخول بنجاح!')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('تم تسجيل الدخول بنجاح!')));
     }
   }
 
@@ -77,8 +77,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         if (value == null || value.isEmpty) {
                           return 'الرجاء إدخال البريد الإلكتروني';
                         }
-                        if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w]{2,4}')
-                            .hasMatch(value)) {
+                        if (!RegExp(
+                          r'^[\w-\.]+@([\w-]+\.)+[\w]{2,4}',
+                        ).hasMatch(value)) {
                           return 'البريد الإلكتروني غير صالح';
                         }
                         return null;
@@ -94,9 +95,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       decoration: InputDecoration(
                         prefixIcon: const Icon(Icons.lock),
                         suffixIcon: IconButton(
-                          icon: Icon(_obscurePassword
-                              ? Icons.visibility
-                              : Icons.visibility_off),
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility
+                                : Icons.visibility_off,
+                          ),
                           onPressed: () {
                             setState(() {
                               _obscurePassword = !_obscurePassword;
@@ -136,7 +139,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     // زر تسجيل الدخول
                     ElevatedButton(
-                      onPressed: _login,
+                      onPressed: () {
+                        Navigator.pushNamed(context, '/dashboard');
+                      },
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
