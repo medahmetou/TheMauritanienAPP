@@ -302,7 +302,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // IMAGE
           Container(
             height: 120, // ⬅ taller image like the reference
             decoration: BoxDecoration(
