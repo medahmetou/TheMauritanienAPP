@@ -19,16 +19,13 @@ class MouritanienApp extends StatelessWidget {
       title: 'الموريتاني',
       debugShowCheckedModeBanner: false,
       theme: appTheme,
-      initialRoute:  Routes.profile,
+      initialRoute: Routes.splash,
       routes: appRoutes,
 
-   
-        
       localizationsDelegates: const [
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
       ],
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],

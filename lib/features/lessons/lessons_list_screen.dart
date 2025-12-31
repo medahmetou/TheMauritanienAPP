@@ -55,6 +55,7 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
     ];
   }
 
+  int _currentIndex = 0;
   void _toggleHeart(int index) {
     setState(() {
       lessons[index]['hasHeart'] = !lessons[index]['hasHeart'];
@@ -82,7 +83,6 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    int _currentIndex = 0;
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
