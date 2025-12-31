@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:the_mouritanien_app/routes/app_routes.dart' show Routes;
 import 'lesson_view_screen.dart'; // Adjust if your file name is different
 
 class LessonsListScreen extends StatefulWidget {
@@ -81,6 +82,7 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    int _currentIndex = 0;
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -260,17 +262,37 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
 
       // Bottom Navigation Bar
       bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _currentIndex,
+        onTap: (index) {
+          setState(() => _currentIndex = index);
+
+          switch (index) {
+            case 0: // Home → Dashboard (already here, but replace to reset stack)
+              Navigator.pushReplacementNamed(context, Routes.dashboard);
+              break;
+            case 1: // Learn → LessonsListScreen
+              Navigator.pushReplacementNamed(context, Routes.lessons);
+              break;
+            case 2: // Library → Leaderboard (or whatever "Library" represents; adjust if needed)
+              // Assuming Library = Leaderboard for now; change if you have a dedicated Library screen
+              Navigator.pushReplacementNamed(context, Routes.leaderboard);
+              break;
+            case 3: // Profile
+              Navigator.pushReplacementNamed(context, Routes.profile);
+              break;
+          }
+        },
         type: BottomNavigationBarType.fixed,
-        selectedItemColor: const Color(0xFF0066FF),
+        backgroundColor: Colors.white,
+        selectedItemColor: const Color(0xFF0D6FB0),
         unselectedItemColor: Colors.grey,
         showSelectedLabels: false,
         showUnselectedLabels: false,
-        currentIndex: 1,
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: ''),
-          BottomNavigationBarItem(icon: Icon(Icons.school), label: ''),
-          BottomNavigationBarItem(icon: Icon(Icons.menu_book), label: ''),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: ''),
+          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.school), label: 'Learn'),
+          BottomNavigationBarItem(icon: Icon(Icons.book), label: 'Library'),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
     );
