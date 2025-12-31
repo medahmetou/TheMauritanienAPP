@@ -253,7 +253,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
-        onTap: (i) => setState(() => _currentIndex = i),
+        onTap: (index) {
+          setState(() => _currentIndex = index);
+
+          switch (index) {
+            case 0: // Home → Dashboard (already here, but replace to reset stack)
+              Navigator.pushReplacementNamed(context, Routes.dashboard);
+              break;
+            case 1: // Learn → LessonsListScreen
+              Navigator.pushReplacementNamed(context, Routes.lessons);
+              break;
+            case 2: // Library → Leaderboard (or whatever "Library" represents; adjust if needed)
+              // Assuming Library = Leaderboard for now; change if you have a dedicated Library screen
+              Navigator.pushReplacementNamed(context, Routes.leaderboard);
+              break;
+            case 3: // Profile
+              Navigator.pushReplacementNamed(context, Routes.profile);
+              break;
+          }
+        },
         type: BottomNavigationBarType.fixed,
         backgroundColor: Colors.white,
         selectedItemColor: const Color(0xFF0D6FB0),

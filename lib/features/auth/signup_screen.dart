@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:the_mouritanien_app/routes/app_routes.dart';
 
 class SignupScreen extends StatelessWidget {
   const SignupScreen({super.key});
@@ -95,7 +96,11 @@ class SignupScreen extends StatelessWidget {
                   // زر إنشاء حساب
                   ElevatedButton(
                     onPressed: () {
-                      Navigator.pushNamed(context, '/dashboard');
+                      Navigator.pushNamedAndRemoveUntil(
+                        context,
+                        Routes.dashboard,
+                        (route) => false,
+                      );
                     },
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),

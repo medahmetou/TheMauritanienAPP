@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:the_mouritanien_app/routes/app_routes.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -140,7 +141,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     // زر تسجيل الدخول
                     ElevatedButton(
                       onPressed: () {
-                        Navigator.pushNamed(context, '/dashboard');
+                        Navigator.pushNamedAndRemoveUntil(
+                          context,
+                          Routes.dashboard,
+                          (route) => false,
+                        );
                       },
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),

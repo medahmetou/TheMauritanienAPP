@@ -38,9 +38,8 @@ final Map<String, WidgetBuilder> appRoutes = {
   Routes.dashboard: (_) => const DashboardScreen(),
   Routes.lessons: (_) => const LessonsListScreen(),
   Routes.lessonView: (_) => const LessonViewScreen(),
-  Routes.quiz: (_) =>  QuizPage(),
-  /*Routes.quizResult: (_) => const QuizResultScreen(),*/
-  Routes.profile: (_) =>  const ProfileScreen(),
+  Routes.quiz: (_) => QuizPage(),
+  Routes.profile: (_) => const ProfileScreen(),
   Routes.leaderboard: (_) => const LeaderboardScreen(),
   Routes.progress: (_) => const ProgressScreen(),
 };
