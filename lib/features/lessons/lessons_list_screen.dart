@@ -1,6 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:the_mouritanien_app/routes/app_routes.dart' show Routes;
-import 'lesson_view_screen.dart'; // Adjust if your file name is different
+import 'lesson_view_screen.dart'; // Adjust if needed
 
 class LessonsListScreen extends StatefulWidget {
   const LessonsListScreen({super.key});
@@ -56,6 +56,7 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
   }
 
   int _currentIndex = 0;
+
   void _toggleHeart(int index) {
     setState(() {
       lessons[index]['hasHeart'] = !lessons[index]['hasHeart'];
@@ -69,7 +70,6 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
           lessons[i]['isHighlighted'] = false;
         }
       }
-
       lessons[index]['isHighlighted'] = !lessons[index]['isHighlighted'];
     });
   }
@@ -111,7 +111,6 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Filter Chips
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: SingleChildScrollView(
@@ -127,130 +126,22 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
                 ),
               ),
             ),
-
             const SizedBox(height: 16),
 
-            // Lessons List
+            // Lessons List - Now super clean!
             Expanded(
               child: ListView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: lessons.length,
                 itemBuilder: (context, index) {
-                  final lesson = lessons[index];
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 12),
-                    child: GestureDetector(
-                      onTap: () =>
-                          _toggleHighlight(index), // Single tap: highlight
-                      onDoubleTap: _openLessonDetail, // Double tap: open detail
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: lesson['isHighlighted']
-                              ? const Color(0xFFE3F2FF)
-                              : Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: lesson['isHighlighted']
-                                ? const Color(0xFF0066FF)
-                                : Colors.transparent,
-                            width: 1.5,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            // Image Placeholder
-                            Container(
-                              width: 100,
-                              height: 100,
-                              margin: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF0F8FF),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Icon(
-                                Icons.phone_iphone,
-                                size: 40,
-                                color: Color(0xFF0066FF),
-                              ),
-                            ),
-
-                            // Content
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 16,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      '${lesson['number']} ${lesson['title']}',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 15,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      lesson['subtitle'],
-                                      style: const TextStyle(
-                                        color: Colors.grey,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.star,
-                                          size: 16,
-                                          color: Colors.amber,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          lesson['rating'],
-                                          style: const TextStyle(fontSize: 13),
-                                        ),
-                                        const SizedBox(width: 16),
-                                        const Icon(
-                                          Icons.access_time,
-                                          size: 16,
-                                          color: Colors.grey,
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          lesson['duration'],
-                                          style: const TextStyle(fontSize: 13),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-
-                            // Heart Icon - Independent toggle
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                left: 16,
-                                right: 16,
-                              ),
-                              child: GestureDetector(
-                                onTap: () => _toggleHeart(index),
-                                child: Icon(
-                                  lesson['hasHeart']
-                                      ? Icons.favorite
-                                      : Icons.favorite_border,
-                                  color: lesson['hasHeart']
-                                      ? Colors.red
-                                      : Colors.grey,
-                                  size: 24,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                    child: _buildLessonCard(
+                      lesson: lessons[index],
+                      index: index,
+                      onHeartTap: () => _toggleHeart(index),
+                      onCardTap: () => _toggleHighlight(index),
+                      onCardDoubleTap: _openLessonDetail,
                     ),
                   );
                 },
@@ -260,24 +151,21 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
         ),
       ),
 
-      // Bottom Navigation Bar
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (index) {
           setState(() => _currentIndex = index);
-
           switch (index) {
-            case 0: // Home → Dashboard (already here, but replace to reset stack)
+            case 0:
               Navigator.pushReplacementNamed(context, Routes.dashboard);
               break;
-            case 1: // Learn → LessonsListScreen
+            case 1:
               Navigator.pushReplacementNamed(context, Routes.lessons);
               break;
-            case 2: // Library → Leaderboard (or whatever "Library" represents; adjust if needed)
-              // Assuming Library = Leaderboard for now; change if you have a dedicated Library screen
+            case 2:
               Navigator.pushReplacementNamed(context, Routes.leaderboard);
               break;
-            case 3: // Profile
+            case 3:
               Navigator.pushReplacementNamed(context, Routes.profile);
               break;
           }
@@ -310,6 +198,112 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
         fontSize: 13,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    );
+  }
+
+  // EXTRACTED REUSABLE LESSON CARD - Clean & Beautiful!
+  Widget _buildLessonCard({
+    required Map<String, dynamic> lesson,
+    required int index,
+    required VoidCallback onHeartTap,
+    required VoidCallback onCardTap,
+    required VoidCallback onCardDoubleTap,
+  }) {
+    return GestureDetector(
+      onTap: onCardTap,
+      onDoubleTap: onCardDoubleTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: lesson['isHighlighted']
+              ? const Color(0xFFE3F2FF)
+              : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: lesson['isHighlighted']
+                ? const Color(0xFF0066FF)
+                : Colors.transparent,
+            width: 1.5,
+          ),
+        ),
+        child: Row(
+          children: [
+            // Image Placeholder
+            Container(
+              width: 100,
+              height: 100,
+              margin: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0F8FF),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.phone_iphone,
+                size: 40,
+                color: Color(0xFF0066FF),
+              ),
+            ),
+
+            // Content
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${lesson['number']} ${lesson['title']}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      lesson['subtitle'],
+                      style: const TextStyle(color: Colors.grey, fontSize: 13),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        const Icon(Icons.star, size: 16, color: Colors.amber),
+                        const SizedBox(width: 4),
+                        Text(
+                          lesson['rating'],
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                        const SizedBox(width: 16),
+                        const Icon(
+                          Icons.access_time,
+                          size: 16,
+                          color: Colors.grey,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          lesson['duration'],
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // Heart Icon
+            Padding(
+              padding: const EdgeInsets.only(left: 16, right: 16),
+              child: GestureDetector(
+                onTap: onHeartTap,
+                child: Icon(
+                  lesson['hasHeart'] ? Icons.favorite : Icons.favorite_border,
+                  color: lesson['hasHeart'] ? Colors.red : Colors.grey,
+                  size: 24,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
