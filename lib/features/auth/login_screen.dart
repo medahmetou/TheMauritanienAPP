@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:the_mouritanien_app/features/services/api_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -9,17 +10,66 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
+
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
-  void _login() {
-    if (_formKey.currentState!.validate()) {
-      // لاحقًا: ربط بـ API أو JWT
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('تم تسجيل الدخول بنجاح!')));
+  void _login() async {
+    
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _isLoading = true);
+
+    try {
+      
+      final result = await ApiService.login(
+        _emailController.text.trim(),
+        _passwordController.text,
+      );
+
+      if (!mounted) return;
+
+      
+      final String? token = result['access'] ?? result['token'];
+      final bool onboardingCompleted =
+          result['onboarding_completed'] ?? false;
+
+      if (token == null || token.isEmpty) {
+        throw Exception('لم يتم استلام Token من السيرفر');
+      }
+
+      
+      if (!onboardingCompleted) {
+        Navigator.pushReplacementNamed(
+          context,
+          '/onboarding',
+          arguments: token,
+        );
+      } else {
+        Navigator.pushReplacementNamed(
+          context,
+          '/dashboard',
+          arguments: token,
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.toString().replaceFirst('Exception: ', ''),
+          ),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -36,7 +86,7 @@ class _LoginScreenState extends State<LoginScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: [
+                boxShadow: const [
                   BoxShadow(
                     color: Colors.black12,
                     blurRadius: 12,
@@ -47,22 +97,17 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Form(
                 key: _formKey,
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // 🔹 العنوان
                     const Text(
                       'تسجيل الدخول',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style:
+                          TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                     ),
-
                     const SizedBox(height: 24),
 
-                    // البريد الإلكتروني
+                    
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
@@ -78,95 +123,78 @@ class _LoginScreenState extends State<LoginScreen> {
                           return 'الرجاء إدخال البريد الإلكتروني';
                         }
                         if (!RegExp(
-                          r'^[\w-\.]+@([\w-]+\.)+[\w]{2,4}',
-                        ).hasMatch(value)) {
-                          return 'البريد الإلكتروني غير صالح';
+                                r'^[\w-\.]+@([\w-]+\.)+[\w]{2,4}')
+                            .hasMatch(value)) {
+                          return 'البريد غير صالح';
                         }
                         return null;
                       },
                     ),
-
                     const SizedBox(height: 16),
 
-                    // كلمة المرور
+                    
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
                         prefixIcon: const Icon(Icons.lock),
                         suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword
-                                ? Icons.visibility
-                                : Icons.visibility_off,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _obscurePassword = !_obscurePassword;
-                            });
-                          },
+                          icon: Icon(_obscurePassword
+                              ? Icons.visibility
+                              : Icons.visibility_off),
+                          onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword),
                         ),
                         labelText: 'كلمة المرور',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'الرجاء إدخال كلمة المرور';
-                        }
-                        if (value.length < 6) {
-                          return 'يجب أن تكون كلمة المرور 6 أحرف على الأقل';
-                        }
-                        return null;
-                      },
+                      validator: (value) =>
+                          (value == null || value.isEmpty)
+                              ? 'الرجاء إدخال كلمة المرور'
+                              : null,
                     ),
+                    const SizedBox(height: 24),
 
-                    const SizedBox(height: 16),
-
-                    // نسيت كلمة المرور
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () {
-                          // لاحقًا: صفحة استعادة كلمة المرور
-                        },
-                        child: const Text('نسيت كلمة المرور؟'),
-                      ),
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    // زر تسجيل الدخول
+                    
                     ElevatedButton(
-                      onPressed: () {
-                        Navigator.pushNamed(context, '/dashboard');
-                      },
+                      onPressed: _isLoading ? null : _login,
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
+                        backgroundColor: const Color(0xFF0A6DB0),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        backgroundColor: const Color(0xFF0A6DB0),
                       ),
-                      child: const Text(
-                        'تسجيل الدخول',
-                        style: TextStyle(fontSize: 16),
-                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Text(
+                              'تسجيل الدخول',
+                              style:
+                                  TextStyle(fontSize: 16, color: Colors.white),
+                            ),
                     ),
-
                     const SizedBox(height: 16),
 
-                    // رابط إنشاء حساب
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Text('ليس لديك حساب؟'),
                         TextButton(
-                          onPressed: () {
-                            Navigator.pushNamed(context, '/signup');
-                          },
-                          child: const Text('إنشاء حساب'),
+                          onPressed: () =>
+                              Navigator.pushNamed(context, '/signup'),
+                          child: const Text(
+                            'إنشاء حساب',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
                         ),
                       ],
                     ),
@@ -180,3 +208,4 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
+

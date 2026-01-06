@@ -1,6 +1,6 @@
 ﻿import 'package:flutter/widgets.dart';
 import '../features/splash/splash_screen.dart';
-import '../features/onboarding/onboarding_screen.dart';
+import '../features/onboarding/onboarding_flutter.dart';
 import '../features/assessment/assessment_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/signup_screen.dart';
@@ -31,7 +31,7 @@ class Routes {
 
 final Map<String, WidgetBuilder> appRoutes = {
   Routes.splash: (_) => const SplashScreen(),
-  Routes.onboarding: (_) => const OnboardingScreen(),
+  Routes.onboarding: (_) =>  const OnboardingFlutterScreen(),
   Routes.assessment: (_) => const AssessmentScreen(),
   Routes.login: (_) => const LoginScreen(),
   Routes.signup: (_) => const SignupScreen(),

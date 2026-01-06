@@ -16,7 +16,7 @@ class MouritanienApp extends StatelessWidget {
       title: 'الموريتاني',
       debugShowCheckedModeBanner: false,
       theme: appTheme,
-      initialRoute: Routes.splash,
+      initialRoute: Routes.onboarding,
       routes: appRoutes,
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
