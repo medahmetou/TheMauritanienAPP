@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:chewie/chewie.dart';
+import 'package:the_mouritanien_app/routes/app_routes.dart';
 import 'package:video_player/video_player.dart';
 
 class LessonViewScreen extends StatefulWidget {
@@ -231,10 +232,7 @@ class _LessonViewScreenState extends State<LessonViewScreen> {
               height: 50,
               child: ElevatedButton(
                 onPressed: () {
-                  // Optional: Auto-play video or navigate to full-screen player
-                  if (_chewieController != null) {
-                    _videoPlayerController.play();
-                  }
+                  Navigator.of(context).pushNamed(Routes.quiz);
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF0066FF),
@@ -243,7 +241,7 @@ class _LessonViewScreenState extends State<LessonViewScreen> {
                   ),
                 ),
                 child: const Text(
-                  'ابدأ الدرس',
+                  "ابدأ الاختبار",
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,

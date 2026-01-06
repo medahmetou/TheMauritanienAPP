@@ -2,6 +2,9 @@
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/theme/app_theme.dart';
 import 'routes/app_routes.dart';
+import 'features/profile/profile_screen.dart';
+import 'features/quiz/quiz_screen.dart';
+import 'features/quiz/quiz_result_screen.dart';
 
 void main() {
   runApp(const MouritanienApp());
@@ -18,6 +21,7 @@ class MouritanienApp extends StatelessWidget {
       theme: appTheme,
       initialRoute: Routes.onboarding,
       routes: appRoutes,
+
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
