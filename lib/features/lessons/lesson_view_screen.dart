@@ -20,7 +20,7 @@ class _LessonViewScreenState extends State<LessonViewScreen> {
   @override
   void initState() {
     super.initState();
-    // Replace this URL with your real lesson video URL
+
     _videoPlayerController = VideoPlayerController.networkUrl(
       Uri.parse(
         'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
@@ -98,7 +98,6 @@ class _LessonViewScreenState extends State<LessonViewScreen> {
           children: [
             const SizedBox(height: 16),
 
-            // Video Player Card
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: Container(
