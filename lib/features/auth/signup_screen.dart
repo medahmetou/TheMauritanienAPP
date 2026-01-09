@@ -21,12 +21,9 @@ class _SignupScreenState extends State<SignupScreen> {
   bool _obscureConfirm = true;
   bool _isLoading = false;
 
-  
   void _signup() async {
-  
     if (!_formKey.currentState!.validate()) return;
 
-    
     if (_passwordController.text != _confirmPasswordController.text) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('كلمة المرور وتأكيدها غير متطابقين')),
@@ -38,7 +35,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
     try {
       
-      final result = await ApiService.signup(
+      await ApiService.signup(
         _nameController.text.trim(),
         _emailController.text.trim(),
         _passwordController.text,
@@ -47,28 +44,17 @@ class _SignupScreenState extends State<SignupScreen> {
       if (!mounted) return;
 
       
-      final String? token = result['access'] ?? result['token'];
-      final bool onboardingCompleted =
-          result['onboarding_completed'] ?? false;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تم إنشاء حسابك بنجاح! يمكنك الآن تسجيل الدخول.'),
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 3),
+        ),
+      );
 
-      if (token == null || token.isEmpty) {
-        throw Exception('لم يتم استلام Token من السيرفر');
-      }
+      
+      Navigator.pushReplacementNamed(context, '/login');
 
-      // 5️⃣ التوجيه
-      if (!onboardingCompleted) {
-        Navigator.pushReplacementNamed(
-          context,
-          '/onboarding',
-          arguments: token,
-        );
-      } else {
-        Navigator.pushReplacementNamed(
-          context,
-          '/dashboard',
-          arguments: token,
-        );
-      }
     } catch (e) {
       if (!mounted) return;
 
@@ -77,6 +63,7 @@ class _SignupScreenState extends State<SignupScreen> {
           content: Text(
             e.toString().replaceFirst('Exception: ', ''),
           ),
+          backgroundColor: Colors.redAccent,
         ),
       );
     } finally {
@@ -120,7 +107,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     ),
                     const SizedBox(height: 24),
 
-                    // الاسم
+                    
                     TextFormField(
                       controller: _nameController,
                       decoration: InputDecoration(
@@ -137,7 +124,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // البريد
+                    
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,

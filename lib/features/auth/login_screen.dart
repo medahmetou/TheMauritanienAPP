@@ -42,19 +42,19 @@ class _LoginScreenState extends State<LoginScreen> {
       }
 
       
-      if (!onboardingCompleted) {
-        Navigator.pushReplacementNamed(
-          context,
-          '/onboarding',
-          arguments: token,
-        );
-      } else {
+      // if (!onboardingCompleted) {
+      //   Navigator.pushReplacementNamed(
+      //     context,
+      //     '/onboarding',
+      //     arguments: token,
+        // );
+      // } else {
         Navigator.pushReplacementNamed(
           context,
           '/dashboard',
           arguments: token,
         );
-      }
+      // }
     } catch (e) {
       if (!mounted) return;
 
