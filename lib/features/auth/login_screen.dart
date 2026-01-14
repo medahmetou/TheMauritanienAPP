@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:the_mouritanien_app/features/services/api_service.dart';
+import 'package:shared_preferences/shared_preferences.dart'; // ← added this import
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -18,13 +19,11 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
 
   void _login() async {
-    
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
 
     try {
-      
       final result = await ApiService.login(
         _emailController.text.trim(),
         _passwordController.text,
@@ -32,37 +31,34 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (!mounted) return;
 
-      
       final String? token = result['access'] ?? result['token'];
-      final bool onboardingCompleted =
-          result['onboarding_completed'] ?? false;
+      final bool onboardingCompleted = result['onboarding_completed'] ?? false;
 
       if (token == null || token.isEmpty) {
         throw Exception('لم يتم استلام Token من السيرفر');
       }
 
-      
+      // ────────────────────────────────────────
+      // THE FIX: Save token to SharedPreferences
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('token', token);
+      // ────────────────────────────────────────
+
       // if (!onboardingCompleted) {
       //   Navigator.pushReplacementNamed(
       //     context,
       //     '/onboarding',
       //     arguments: token,
-        // );
+      //   );
       // } else {
-        Navigator.pushReplacementNamed(
-          context,
-          '/dashboard',
-          arguments: token,
-        );
+      Navigator.pushReplacementNamed(context, '/dashboard', arguments: token);
       // }
     } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            e.toString().replaceFirst('Exception: ', ''),
-          ),
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -102,12 +98,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     const Text(
                       'تسجيل الدخول',
                       textAlign: TextAlign.center,
-                      style:
-                          TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 24),
 
-                    
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
@@ -123,8 +120,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           return 'الرجاء إدخال البريد الإلكتروني';
                         }
                         if (!RegExp(
-                                r'^[\w-\.]+@([\w-]+\.)+[\w]{2,4}')
-                            .hasMatch(value)) {
+                          r'^[\w-\.]+@([\w-]+\.)+[\w]{2,4}',
+                        ).hasMatch(value)) {
                           return 'البريد غير صالح';
                         }
                         return null;
@@ -132,32 +129,32 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
                         prefixIcon: const Icon(Icons.lock),
                         suffixIcon: IconButton(
-                          icon: Icon(_obscurePassword
-                              ? Icons.visibility
-                              : Icons.visibility_off),
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility
+                                : Icons.visibility_off,
+                          ),
                           onPressed: () => setState(
-                              () => _obscurePassword = !_obscurePassword),
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
                         ),
                         labelText: 'كلمة المرور',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      validator: (value) =>
-                          (value == null || value.isEmpty)
-                              ? 'الرجاء إدخال كلمة المرور'
-                              : null,
+                      validator: (value) => (value == null || value.isEmpty)
+                          ? 'الرجاء إدخال كلمة المرور'
+                          : null,
                     ),
                     const SizedBox(height: 24),
 
-                    
                     ElevatedButton(
                       onPressed: _isLoading ? null : _login,
                       style: ElevatedButton.styleFrom(
@@ -178,8 +175,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             )
                           : const Text(
                               'تسجيل الدخول',
-                              style:
-                                  TextStyle(fontSize: 16, color: Colors.white),
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.white,
+                              ),
                             ),
                     ),
                     const SizedBox(height: 16),
@@ -208,4 +207,3 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
-

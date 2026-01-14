@@ -1,69 +1,47 @@
-﻿import 'package:flutter/material.dart';
+﻿// lib/features/lessons/lessons_list_screen.dart
+import 'package:flutter/material.dart';
+import 'package:the_mouritanien_app/features/services/api_service.dart';
+import 'package:the_mouritanien_app/services/api_service.dart';
 import 'package:the_mouritanien_app/routes/app_routes.dart' show Routes;
 import 'lesson_view_screen.dart'; // Adjust if needed
 
 class LessonsListScreen extends StatefulWidget {
-  const LessonsListScreen({super.key});
+  final int? courseId;
+  final int? highlightLessonId;
+
+  const LessonsListScreen({super.key, this.courseId, this.highlightLessonId});
 
   @override
   State<LessonsListScreen> createState() => _LessonsListScreenState();
 }
 
 class _LessonsListScreenState extends State<LessonsListScreen> {
-  late List<Map<String, dynamic>> lessons;
+  late Future<List<dynamic>> _futureLessons;
 
   @override
   void initState() {
     super.initState();
-    lessons = [
-      {
-        'number': '1.',
-        'title': 'مقدمة عن بايثون 1',
-        'subtitle': 'مبتدئ / 28 درس',
-        'duration': '30min',
-        'rating': '4.9',
-        'hasHeart': true,
-        'isHighlighted': false,
-      },
-      {
-        'number': '2.',
-        'title': 'مقدمة عن بايثون 2',
-        'subtitle': 'متوسط / 24 درس',
-        'duration': '42min',
-        'rating': '4.8',
-        'hasHeart': false,
-        'isHighlighted': false,
-      },
-      {
-        'number': '3.',
-        'title': 'مقدمة عن بايثون 3',
-        'subtitle': 'مبتدئ / 16 درس',
-        'duration': '28min',
-        'rating': '4.6',
-        'hasHeart': false,
-        'isHighlighted': true,
-      },
-      {
-        'number': '4.',
-        'title': 'مقدمة عن بايثون 4',
-        'subtitle': 'مبتدئ / 39 درس',
-        'duration': '34min',
-        'rating': '4.9',
-        'hasHeart': false,
-        'isHighlighted': false,
-      },
-    ];
+    final id = widget.courseId ?? 1;
+    _futureLessons = ApiService.getLessonsForCourse(id);
   }
 
-  int _currentIndex = 0;
-
-  void _toggleHeart(int index) {
-    setState(() {
-      lessons[index]['hasHeart'] = !lessons[index]['hasHeart'];
-    });
+  void _toggleFavorite(int index, Map<String, dynamic> lesson) async {
+    try {
+      final success = await ApiService.toggleFavorite(
+        lesson['id'],
+        lesson['hasHeart'] == true, // ← safe access here too
+      );
+      if (success) {
+        setState(() {
+          lesson['hasHeart'] = !(lesson['hasHeart'] == true);
+        });
+      }
+    } catch (e) {
+      // Handle error, e.g., show snackbar
+    }
   }
 
-  void _toggleHighlight(int index) {
+  void _toggleHighlight(int index, List<dynamic> lessons) {
     setState(() {
       for (int i = 0; i < lessons.length; i++) {
         if (i != index) {
@@ -74,10 +52,12 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
     });
   }
 
-  void _openLessonDetail() {
+  void _openLessonDetail(Map<String, dynamic> lesson) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => const LessonViewScreen()),
+      MaterialPageRoute(
+        builder: (context) => LessonViewScreen(lessonId: lesson['id']),
+      ),
     );
   }
 
@@ -128,60 +108,46 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Lessons List - Now super clean!
             Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: lessons.length,
-                itemBuilder: (context, index) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _buildLessonCard(
-                      lesson: lessons[index],
-                      index: index,
-                      onHeartTap: () => _toggleHeart(index),
-                      onCardTap: () => _toggleHighlight(index),
-                      onCardDoubleTap: _openLessonDetail,
-                    ),
-                  );
+              child: FutureBuilder<List<dynamic>>(
+                future: _futureLessons,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  } else if (snapshot.hasError) {
+                    return Center(child: Text('Error: ${snapshot.error}'));
+                  } else if (snapshot.hasData) {
+                    final lessons = snapshot.data!;
+                    for (var lesson in lessons) {
+                      lesson['isHighlighted'] =
+                          (lesson['id'] == widget.highlightLessonId);
+                    }
+                    return ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: lessons.length,
+                      itemBuilder: (context, index) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _buildLessonCard(
+                            lesson: lessons[index],
+                            index: index,
+                            onHeartTap: () =>
+                                _toggleFavorite(index, lessons[index]),
+                            onCardTap: () => _toggleHighlight(index, lessons),
+                            onCardDoubleTap: () =>
+                                _openLessonDetail(lessons[index]),
+                          ),
+                        );
+                      },
+                    );
+                  } else {
+                    return const Center(child: Text('No lessons found'));
+                  }
                 },
               ),
             ),
           ],
         ),
-      ),
-
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (index) {
-          setState(() => _currentIndex = index);
-          switch (index) {
-            case 0:
-              Navigator.pushReplacementNamed(context, Routes.dashboard);
-              break;
-            case 1:
-              Navigator.pushReplacementNamed(context, Routes.lessons);
-              break;
-            case 2:
-              Navigator.pushReplacementNamed(context, Routes.leaderboard);
-              break;
-            case 3:
-              Navigator.pushReplacementNamed(context, Routes.profile);
-              break;
-          }
-        },
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
-        selectedItemColor: const Color(0xFF0D6FB0),
-        unselectedItemColor: Colors.grey,
-        showSelectedLabels: false,
-        showUnselectedLabels: false,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.school), label: 'Learn'),
-          BottomNavigationBarItem(icon: Icon(Icons.book), label: 'Library'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
-        ],
       ),
     );
   }
@@ -201,7 +167,6 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
     );
   }
 
-  // EXTRACTED REUSABLE LESSON CARD - Clean & Beautiful!
   Widget _buildLessonCard({
     required Map<String, dynamic> lesson,
     required int index,
@@ -209,17 +174,20 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
     required VoidCallback onCardTap,
     required VoidCallback onCardDoubleTap,
   }) {
+    // ← This is the only place we changed (safe null check)
+    final bool isFavorited = lesson['hasHeart'] == true;
+
     return GestureDetector(
       onTap: onCardTap,
       onDoubleTap: onCardDoubleTap,
       child: Container(
         decoration: BoxDecoration(
-          color: lesson['isHighlighted']
+          color: lesson['isHighlighted'] == true
               ? const Color(0xFFE3F2FF)
               : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: lesson['isHighlighted']
+            color: lesson['isHighlighted'] == true
                 ? const Color(0xFF0066FF)
                 : Colors.transparent,
             width: 1.5,
@@ -227,7 +195,6 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
         ),
         child: Row(
           children: [
-            // Image Placeholder
             Container(
               width: 100,
               height: 100,
@@ -236,14 +203,23 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
                 color: const Color(0xFFF0F8FF),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
-                Icons.phone_iphone,
-                size: 40,
-                color: Color(0xFF0066FF),
-              ),
+              child:
+                  lesson['image_url'] != null &&
+                      (lesson['image_url'] as String?)?.isNotEmpty == true
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.network(
+                        lesson['image_url'],
+                        fit: BoxFit.cover,
+                      ),
+                    )
+                  : const Icon(
+                      Icons.phone_iphone,
+                      size: 40,
+                      color: Color(0xFF0066FF),
+                    ),
             ),
 
-            // Content
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
@@ -251,7 +227,7 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${lesson['number']} ${lesson['title']}',
+                      '${lesson['lesson_number']} ${lesson['title']}',
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
@@ -259,7 +235,7 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      lesson['subtitle'],
+                      lesson['subtitle'] ?? '',
                       style: const TextStyle(color: Colors.grey, fontSize: 13),
                     ),
                     const SizedBox(height: 12),
@@ -268,7 +244,7 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
                         const Icon(Icons.star, size: 16, color: Colors.amber),
                         const SizedBox(width: 4),
                         Text(
-                          lesson['rating'],
+                          lesson['rating'] ?? 'N/A',
                           style: const TextStyle(fontSize: 13),
                         ),
                         const SizedBox(width: 16),
@@ -279,7 +255,7 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          lesson['duration'],
+                          '${lesson['duration_minutes'] ?? '?'} min',
                           style: const TextStyle(fontSize: 13),
                         ),
                       ],
@@ -289,14 +265,13 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
               ),
             ),
 
-            // Heart Icon
             Padding(
               padding: const EdgeInsets.only(left: 16, right: 16),
               child: GestureDetector(
                 onTap: onHeartTap,
                 child: Icon(
-                  lesson['hasHeart'] ? Icons.favorite : Icons.favorite_border,
-                  color: lesson['hasHeart'] ? Colors.red : Colors.grey,
+                  isFavorited ? Icons.favorite : Icons.favorite_border,
+                  color: isFavorited ? Colors.red : Colors.grey,
                   size: 24,
                 ),
               ),

@@ -1,4 +1,5 @@
-﻿import 'package:flutter/widgets.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:the_mouritanien_app/features/assessment/assessment_result_screen.dart';
 import '../features/splash/splash_screen.dart';
 import '../features/onboarding/onboarding_flutter.dart';
 import '../features/assessment/assessment_screen.dart';
@@ -17,29 +18,63 @@ class Routes {
   static const String splash = '/';
   static const String onboarding = '/onboarding';
   static const String assessment = '/assessment';
+  static const String assessmentResult = '/assessment-result';
   static const String login = '/login';
   static const String signup = '/signup';
   static const String dashboard = '/dashboard';
   static const String lessons = '/lessons';
-  static const String lessonView = '/lesson';
+  static const String lessonView = '/lesson-view'; // ← better name, more clear
   static const String quiz = '/quiz';
-  static const String quizResult = '/quizResult';
+  static const String quizResult = '/quiz-result';
   static const String profile = '/profile';
   static const String leaderboard = '/leaderboard';
   static const String progress = '/progress';
 }
 
-final Map<String, WidgetBuilder> appRoutes = {
-  Routes.splash: (_) => const SplashScreen(),
-  Routes.onboarding: (_) =>  const OnboardingFlutterScreen(),
-  Routes.assessment: (_) => const AssessmentScreen(),
-  Routes.login: (_) => const LoginScreen(),
-  Routes.signup: (_) => const SignupScreen(),
-  Routes.dashboard: (_) => const DashboardScreen(),
-  Routes.lessons: (_) => const LessonsListScreen(),
-  Routes.lessonView: (_) => const LessonViewScreen(),
-  Routes.quiz: (_) => QuizPage(),
-  Routes.profile: (_) => const ProfileScreen(),
-  Routes.leaderboard: (_) => const LeaderboardScreen(),
-  Routes.progress: (_) => const ProgressScreen(),
-};
+Map<String, WidgetBuilder> getAppRoutes() {
+  return {
+    Routes.splash: (_) => const SplashScreen(),
+    Routes.onboarding: (_) => const OnboardingFlutterScreen(),
+    Routes.assessment: (_) => const AssessmentScreen(),
+    Routes.login: (_) => const LoginScreen(),
+    Routes.signup: (_) => const SignupScreen(),
+    Routes.dashboard: (_) => const DashboardScreen(),
+    Routes.assessmentResult: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+      final level = args?['level'] as String? ?? 'مبتدئ'; // fallback
+
+      return AssessmentResultScreen(level: level);
+    },
+    // Dynamic - using arguments
+    Routes.lessons: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+      return LessonsListScreen(
+        courseId: args?['course_id'] as int?,
+        highlightLessonId: args?['highlight_lesson_id'] as int?,
+      );
+    },
+
+    Routes.lessonView: (context) {
+      final args =
+          ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+      final lessonId = args?['lesson_id'] as int?;
+
+      if (lessonId == null || lessonId <= 0) {
+        // Fallback UI in case someone navigates wrong
+        return Scaffold(
+          body: Center(
+            child: Text(
+              'خطأ: لم يتم تحديد الدرس\nيرجى العودة واختيار درس صحيح',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 18, color: Colors.red),
+            ),
+          ),
+        );
+      }
+
+      return LessonViewScreen(lessonId: lessonId);
+    },
+  };
+}

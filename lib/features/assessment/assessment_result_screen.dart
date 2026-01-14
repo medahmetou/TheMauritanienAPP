@@ -1,10 +1,19 @@
+// lib/features/assessment/assessment_result_screen.dart (updated - accept dynamic level)
 import 'package:flutter/material.dart';
 
 class AssessmentResultScreen extends StatelessWidget {
-  const AssessmentResultScreen({super.key});
+  final String level; // Now dynamic
+
+  const AssessmentResultScreen({super.key, required this.level});
 
   @override
   Widget build(BuildContext context) {
+    // Receive arguments if navigated with pushNamed
+    final args =
+        ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+    final displayLevel =
+        args?['level'] ?? level; // Fallback to prop if not from args
+
     return Scaffold(
       body: Center(
         child: Padding(
@@ -12,7 +21,7 @@ class AssessmentResultScreen extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Level badge
+              // Level badge (dynamic)
               Container(
                 width: 150,
                 height: 150,
@@ -20,10 +29,10 @@ class AssessmentResultScreen extends StatelessWidget {
                   color: Colors.blue.shade600,
                   shape: BoxShape.circle,
                 ),
-                child: const Center(
+                child: Center(
                   child: Text(
-                    'مبتدئ',
-                    style: TextStyle(
+                    displayLevel,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 28,
                       fontWeight: FontWeight.bold,

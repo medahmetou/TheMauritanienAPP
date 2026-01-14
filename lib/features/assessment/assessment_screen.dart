@@ -1,7 +1,8 @@
 ﻿// lib/features/assessment/assessment_screen.dart
-
 import 'package:flutter/material.dart';
+import 'package:the_mouritanien_app/features/services/api_service.dart';
 import 'package:the_mouritanien_app/features/assessment/widgets/assessment_option_card.dart';
+import 'package:the_mouritanien_app/routes/app_routes.dart';
 
 class AssessmentScreen extends StatefulWidget {
   const AssessmentScreen({super.key});
@@ -12,44 +13,63 @@ class AssessmentScreen extends StatefulWidget {
 
 class _AssessmentScreenState extends State<AssessmentScreen> {
   int currentPage = 0;
-  int? selectedOption;
+  List<Map<String, dynamic>> questions = [];
+  Map<int, int> selections = {};
+  bool isLoading = true;
+  String? errorMessage;
 
-  final List<Map<String, dynamic>> questions = [
-    {
-      'question': 'ما هو هدفك من تعلم الفرنسية؟',
-      'options': [
-        'السفر والسياحة',
-        'العمل والأعمال',
-        'الدراسة والتعليم',
-        'الهواية والثقافة',
-        'أخرى',
-      ],
-    },
-    {
-      'question': 'كم مرة تود التعلم أسبوعيًا؟',
-      'options': ['يوميًا', '3-5 أيام', 'يومين', 'يوم واحد', 'أقل من ذلك'],
-    },
-    {
-      'question': 'ما هو مستواك الحالي في الفرنسية؟',
-      'options': ['مبتدئ تمامًا', 'أعرف أساسيات', 'متوسط', 'متقدم'],
-    },
-    {
-      'question': 'كم الوقت الذي تستطيع تخصيصه يوميًا؟',
-      'options': [
-        'أكثر من ساعة',
-        '30-60 دقيقة',
-        '15-30 دقيقة',
-        'أقل من 15 دقيقة',
-      ],
-    },
-    {
-      'question': 'ما الذي يهمك أكثر في التعلم؟',
-      'options': ['المحادثة', 'القراءة والكتابة', 'الاستماع', 'القواعد'],
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _fetchQuestions();
+  }
+
+  Future<void> _fetchQuestions() async {
+    try {
+      final fetched = await ApiService.getAssessmentQuestions();
+      // Optional: print for debugging (you can remove later)
+      // print('Fetched questions: $fetched');
+      setState(() {
+        questions = List<Map<String, dynamic>>.from(fetched);
+        isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        errorMessage = e.toString();
+        isLoading = false;
+      });
+    }
+  }
+
+  // ── Updated to match real backend field names ──
+  String _getQuestionText(Map<String, dynamic> q) {
+    return q['question_text']?.toString() ?? 'سؤال غير متاح';
+  }
+
+  List<String> _getOptions(Map<String, dynamic> q) {
+    final optionsData = q['options'];
+
+    if (optionsData == null || optionsData is! List) {
+      return [];
+    }
+
+    return optionsData
+        .map((item) {
+          if (item is Map<String, dynamic>) {
+            return item['option_text']?.toString() ?? 'خيار غير متاح';
+          }
+          return item?.toString() ?? 'خيار غير متاح';
+        })
+        .cast<String>()
+        .toList();
+  }
+
+  String _getQuestionKey(Map<String, dynamic> q, int fallbackIndex) {
+    return q['key']?.toString() ?? 'q_$fallbackIndex';
+  }
 
   void nextPage() {
-    if (selectedOption == null) {
+    if (selections[currentPage] == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('يرجى اختيار إجابة قبل المتابعة')),
       );
@@ -59,11 +79,45 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
     if (currentPage < questions.length - 1) {
       setState(() {
         currentPage++;
-        selectedOption = null;
       });
     } else {
-      // Go to result screen
-      Navigator.pushNamed(context, '/assessmentResult');
+      _submitAssessment();
+    }
+  }
+
+  Future<void> _submitAssessment() async {
+    try {
+      final answers = <Map<String, String>>[];
+
+      for (int i = 0; i < questions.length; i++) {
+        final selIndex = selections[i];
+        if (selIndex == null) continue;
+
+        final q = questions[i];
+        final options = _getOptions(q);
+
+        if (selIndex >= options.length) continue;
+
+        answers.add({'key': _getQuestionKey(q, i), 'value': options[selIndex]});
+      }
+
+      final response = await ApiService.submitAssessment(answers);
+      final level = (response['determined_level'] as String?) ?? 'مبتدئ';
+
+      if (!mounted) return;
+      print("Sending to submit endpoint:");
+      print(answers); // ← the list you're sending
+
+      Navigator.pushReplacementNamed(
+        context,
+        Routes.assessmentResult, // ← use the constant!
+        arguments: {'level': level},
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('خطأ في إرسال التقييم: $e')));
     }
   }
 
@@ -71,28 +125,42 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
     if (currentPage > 0) {
       setState(() {
         currentPage--;
-        selectedOption = null;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final question = questions[currentPage];
+    if (isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
+    if (errorMessage != null) {
+      return Scaffold(body: Center(child: Text('خطأ: $errorMessage')));
+    }
+
+    if (questions.isEmpty) {
+      return const Scaffold(
+        body: Center(child: Text('لا توجد أسئلة متاحة حالياً')),
+      );
+    }
+
+    final currentQuestion = questions[currentPage];
+    final questionText = _getQuestionText(currentQuestion);
+    final options = _getOptions(currentQuestion);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('تقييم مستواك'),
         backgroundColor: Colors.transparent,
         elevation: 0,
-        foregroundColor: Colors.black,
       ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(
             children: [
-              // Progress
+              // Progress indicator
               Text(
                 'السؤال ${currentPage + 1} من ${questions.length}',
                 style: const TextStyle(fontSize: 16, color: Colors.grey),
@@ -105,9 +173,9 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
               ),
               const SizedBox(height: 32),
 
-              // Question
+              // Question text
               Text(
-                question['question'],
+                questionText,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 20,
@@ -116,20 +184,19 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
               ),
               const SizedBox(height: 32),
 
-              // Options
+              // Options list
               Expanded(
                 child: ListView.builder(
-                  itemCount: question['options'].length,
+                  itemCount: options.length,
                   itemBuilder: (context, index) {
-                    final option = question['options'][index];
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8.0),
                       child: AssessmentOptionCard(
-                        title: option,
-                        isSelected: selectedOption == index,
+                        title: options[index],
+                        isSelected: selections[currentPage] == index,
                         onTap: () {
                           setState(() {
-                            selectedOption = index;
+                            selections[currentPage] = index;
                           });
                         },
                       ),
@@ -138,7 +205,7 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
                 ),
               ),
 
-              // Buttons
+              // Navigation buttons
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
