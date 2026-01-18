@@ -173,19 +173,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   // Courses section title
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: const [
-                      Text(
+                    children: [
+                      const Text(
                         'دروس التقوية',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 18,
                         ),
                       ),
-                      Text(
-                        'عرض الكل',
-                        style: TextStyle(
-                          color: Color(0xFF0D6FB0),
-                          fontSize: 14,
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pushNamed(context, Routes.courseList);
+                        },
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero, // keeps original layout
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: const Text(
+                          'عرض الكل',
+                          style: TextStyle(
+                            color: Color(0xFF0D6FB0),
+                            fontSize: 14,
+                          ),
                         ),
                       ),
                     ],

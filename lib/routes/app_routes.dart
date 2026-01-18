@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:the_mouritanien_app/features/assessment/assessment_result_screen.dart';
+import 'package:the_mouritanien_app/features/dashboard/course_list.dart';
 import '../features/splash/splash_screen.dart';
 import '../features/onboarding/onboarding_flutter.dart';
 import '../features/assessment/assessment_screen.dart';
@@ -15,6 +16,7 @@ import '../features/leaderboard/leaderboard_screen.dart';
 import '../features/progress/progress_screen.dart';
 
 class Routes {
+  static const String courseList = '/course-list';
   static const String splash = '/';
   static const String onboarding = '/onboarding';
   static const String assessment = '/assessment';
@@ -33,6 +35,7 @@ class Routes {
 
 Map<String, WidgetBuilder> getAppRoutes() {
   return {
+    Routes.courseList: (_) => const CourseListScreen(),
     Routes.splash: (_) => const SplashScreen(),
     Routes.onboarding: (_) => const OnboardingFlutterScreen(),
     Routes.assessment: (_) => const AssessmentScreen(),
