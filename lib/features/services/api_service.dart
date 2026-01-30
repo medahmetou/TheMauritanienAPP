@@ -269,4 +269,119 @@ class ApiService {
       throw Exception('Failed to load courses: ${response.statusCode}');
     }
   }
+
+  // -------------------- GET USER PROFILE --------------------
+  static Future<Map<String, dynamic>> getUserProfile() async {
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception("لا يوجد توكن صالح. يرجى تسجيل الدخول مجدداً.");
+    }
+
+    try {
+      final response = await http
+          .get(
+            Uri.parse(
+              '$backendHost/api/profile/',
+            ), // ← we'll create this endpoint
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else if (response.statusCode == 401) {
+        // Optional: clear token and force logout
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('token');
+        throw Exception("انتهت الجلسة. يرجى تسجيل الدخول مجدداً.");
+      } else {
+        throw Exception("فشل جلب بيانات الملف الشخصي: ${response.statusCode}");
+      }
+    } catch (e) {
+      throw Exception("خطأ في الاتصال: $e");
+    }
+  }
+
+  // -------------------- UPDATE USER PROFILE --------------------
+  static Future<Map<String, dynamic>> updateUserProfile({
+    String? fullName,
+    String? email,
+    String? newPassword,
+  }) async {
+    final token = await _getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception("لا يوجد توكن صالح. يرجى تسجيل الدخول مجدداً.");
+    }
+
+    final Map<String, dynamic> body = {};
+    if (fullName != null && fullName.trim().isNotEmpty) {
+      body['full_name'] = fullName.trim();
+    }
+    if (email != null && email.trim().isNotEmpty) {
+      body['email'] = email.trim();
+    }
+    if (newPassword != null && newPassword.trim().isNotEmpty) {
+      body['password'] = newPassword.trim();
+    }
+
+    if (body.isEmpty) {
+      throw Exception("لم يتم إدخال أي تغييرات");
+    }
+
+    try {
+      final response = await http
+          .patch(
+            Uri.parse('$backendHost/api/profile/'), // same endpoint as get
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception(
+          "فشل تحديث الملف: ${response.statusCode} - ${response.body}",
+        );
+      }
+    } catch (e) {
+      throw Exception("خطأ أثناء التحديث: $e");
+    }
+  }
+
+  // -------------------- LOGOUT --------------------
+  static Future<void> logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('token');
+  }
+}
+
+class QuizService {
+  static Future<List<dynamic>> getQuizByLesson(int lessonId) async {
+    final response = await http.get(
+      Uri.parse(
+        '$backendHost/api/lessons/$lessonId/quiz-questions/',
+      ), // ← FIXED
+      headers: {
+        'Content-Type': 'application/json',
+        // If your quiz endpoint requires auth (recommended), add:
+        // 'Authorization': 'Bearer $token',
+      },
+    );
+
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+    } else {
+      print("Quiz fetch failed: ${response.statusCode} - ${response.body}");
+      throw Exception(
+        'فشل تحميل الاختبار: ${response.statusCode} - ${response.body}',
+      );
+    }
+  }
 }

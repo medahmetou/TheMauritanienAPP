@@ -42,6 +42,8 @@ Map<String, WidgetBuilder> getAppRoutes() {
     Routes.login: (_) => const LoginScreen(),
     Routes.signup: (_) => const SignupScreen(),
     Routes.dashboard: (_) => const DashboardScreen(),
+
+    // Dynamic routes already present
     Routes.assessmentResult: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
@@ -49,7 +51,7 @@ Map<String, WidgetBuilder> getAppRoutes() {
 
       return AssessmentResultScreen(level: level);
     },
-    // Dynamic - using arguments
+
     Routes.lessons: (context) {
       final args =
           ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
@@ -79,5 +81,9 @@ Map<String, WidgetBuilder> getAppRoutes() {
 
       return LessonViewScreen(lessonId: lessonId);
     },
+
+    // ── ONLY THIS WAS ADDED ────────────────────────────────────────
+    Routes.profile: (_) => const ProfileScreen(),
+    // ───────────────────────────────────────────────────────────────
   };
 }

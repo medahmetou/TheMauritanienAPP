@@ -1,8 +1,45 @@
 import 'package:flutter/material.dart';
-import 'edii_profile.dart';
+import 'package:the_mouritanien_app/features/auth/login_screen.dart'; // ← required for navigation
+import 'package:the_mouritanien_app/features/profile/widgets/edii_profile.dart';
+import 'package:the_mouritanien_app/features/services/api_service.dart';
+import 'package:the_mouritanien_app/services/api_service.dart'; // ← for logout method
 
 class ProfileOptionsList extends StatelessWidget {
   const ProfileOptionsList({super.key});
+
+  // Helper method for real logout
+  Future<void> _handleLogout(BuildContext context) async {
+    try {
+      // Clear token
+      await ApiService.logout();
+
+      if (!context.mounted) return;
+
+      // Optional success message
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تم تسجيل الخروج بنجاح'),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      // Clear navigation stack and go to login
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (route) => false,
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('خطأ أثناء تسجيل الخروج: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -17,22 +54,26 @@ class ProfileOptionsList extends StatelessWidget {
           iconColor: Colors.blue,
           onTap: () {
             Navigator.push(
-              context, 
-              MaterialPageRoute(builder:(context) => const EditProfileScreen()));
+              context,
+              MaterialPageRoute(
+                builder: (context) => const EditProfileScreen(),
+              ),
+            );
           },
         ),
 
         const SizedBox(height: 10),
 
         _buildSectionTitle("الإعدادات العامة"),
-        
-       
+
         _buildSwitchItem(
           icon: Icons.dark_mode_outlined,
           title: "الوضع الليلي",
           iconColor: Colors.purple,
           value: false,
-          onChanged: (val) {},
+          onChanged: (val) {
+            // TODO: implement dark mode toggle later
+          },
         ),
 
         _buildOptionItem(
@@ -40,7 +81,9 @@ class ProfileOptionsList extends StatelessWidget {
           title: "اللغة",
           subtitle: "العربية (الحسانية)",
           iconColor: Colors.green,
-          onTap: () {},
+          onTap: () {
+            // TODO: implement language selector later
+          },
         ),
 
         const Padding(
@@ -54,13 +97,11 @@ class ProfileOptionsList extends StatelessWidget {
           iconColor: Colors.red,
           textColor: Colors.red,
           showTrailing: false,
-          onTap: () {},
+          onTap: () => _handleLogout(context), // ← this now works
         ),
       ],
     );
   }
-
- 
 
   Widget _buildSectionTitle(String title) {
     return Padding(
@@ -95,9 +136,14 @@ class ProfileOptionsList extends StatelessWidget {
         ),
         child: Icon(icon, color: iconColor),
       ),
-      title: Text(title, style: TextStyle(fontWeight: FontWeight.w500, color: textColor)),
+      title: Text(
+        title,
+        style: TextStyle(fontWeight: FontWeight.w500, color: textColor),
+      ),
       subtitle: subtitle != null ? Text(subtitle) : null,
-      trailing: showTrailing ? const Icon(Icons.arrow_forward_ios, size: 14) : null,
+      trailing: showTrailing
+          ? const Icon(Icons.arrow_forward_ios, size: 14)
+          : null,
     );
   }
 

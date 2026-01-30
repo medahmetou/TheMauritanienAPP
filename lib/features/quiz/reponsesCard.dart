@@ -1,19 +1,16 @@
 import 'package:flutter/material.dart';
 
-
-
 class ReponsesCard extends StatelessWidget {
   final String reponse;
-  final VoidCallback onTap;
+  final VoidCallback? onTap; // Made nullable to allow disabling taps
   final bool isSelected;
   final bool isCorrect;
   final bool showResult;
 
-
   const ReponsesCard({
     super.key,
     required this.reponse,
-    required this.onTap,
+    this.onTap, // Not required anymore (nullable)
     required this.isSelected,
     required this.isCorrect,
     required this.showResult,
@@ -22,65 +19,60 @@ class ReponsesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Color getBackgroundColor() {
-  if (!showResult) {
-    return isSelected ? Colors.blue.shade100 : Colors.white;
-  }
+      if (!showResult) {
+        return isSelected ? Colors.blue.shade100 : Colors.white;
+      }
 
-  if (isCorrect) {
-    return Colors.green.shade100;
-  }
+      if (isCorrect) {
+        return Colors.green.shade100;
+      }
 
-  if (isSelected && !isCorrect) {
-    return Colors.red.shade100;
-  }
+      if (isSelected && !isCorrect) {
+        return Colors.red.shade100;
+      }
 
-  return Colors.white;
-}
+      return Colors.white;
+    }
 
-Color getBorderColor() {
-  if (!showResult) {
-    return isSelected ? Colors.blue : Colors.grey.shade300;
-  }
+    Color getBorderColor() {
+      if (!showResult) {
+        return isSelected ? Colors.blue : Colors.grey.shade300;
+      }
 
-  if (isCorrect) {
-    return Colors.green;
-  }
+      if (isCorrect) {
+        return Colors.green;
+      }
 
-  if (isSelected && !isCorrect) {
-    return Colors.red;
-  }
+      if (isSelected && !isCorrect) {
+        return Colors.red;
+      }
 
-  return Colors.grey.shade300;
-}
+      return Colors.grey.shade300;
+    }
 
- return Padding(
+    return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: InkWell(
-        onTap: onTap,
+        onTap:
+            onTap, // InkWell accepts null → disables tap when showResults=true
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: getBackgroundColor(),
             borderRadius: BorderRadius.circular(15),
-            border: Border.all(
-              color: getBorderColor(),
-              width: 2,
-  ),
-    boxShadow: [
-       BoxShadow(
-          color: Colors.black.withOpacity(0.05),
-          blurRadius: 10,
-          offset: const Offset(0, 4),
+            border: Border.all(color: getBorderColor(), width: 2),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Text(reponse, style: const TextStyle(fontSize: 16)),
+        ),
       ),
-   ],
-),
-   child: Text(
-       reponse,
-       style: const TextStyle(fontSize: 16),
-      ),
-    ),
-   ),
-  );
+    );
   }
 }

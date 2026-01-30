@@ -5,6 +5,7 @@ import 'package:the_mouritanien_app/features/services/api_service.dart';
 import 'package:the_mouritanien_app/routes/app_routes.dart';
 import 'package:video_player/video_player.dart';
 import 'package:the_mouritanien_app/services/api_service.dart';
+import 'package:the_mouritanien_app/features/quiz/quiz_screen.dart'; // ← Add this import for QuizScreen
 
 class LessonViewScreen extends StatefulWidget {
   final int lessonId;
@@ -280,31 +281,27 @@ class _LessonViewScreenState extends State<LessonViewScreen> {
 
                   const SizedBox(height: 40),
 
-                  // Start Lesson Button
+                  // Start Test Button (Fixed: use lesson['id'] and lesson['title'])
                   SizedBox(
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton(
                       onPressed: () {
-                        Navigator.of(context).pushNamed(
-                          Routes.quiz,
-                          arguments: {'lesson_id': widget.lessonId},
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => QuizScreen(
+                              lessonId: lesson['id'],
+                              lessonTitle: lesson['title'],
+                            ),
+                          ),
                         );
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0066FF),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        backgroundColor: Colors.green,
+                        foregroundColor: Colors.white,
                       ),
-                      child: const Text(
-                        "ابدأ الاختبار",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
+                      child: const Text("ابدأ الاختبار"),
                     ),
                   ),
 
