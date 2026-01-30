@@ -6,6 +6,7 @@ import 'package:the_mouritanien_app/routes/app_routes.dart';
 import 'package:video_player/video_player.dart';
 import 'package:the_mouritanien_app/services/api_service.dart';
 import 'package:the_mouritanien_app/features/quiz/quiz_screen.dart'; // ← Add this import for QuizScreen
+import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 class LessonViewScreen extends StatefulWidget {
   final int lessonId;
@@ -20,6 +21,7 @@ class _LessonViewScreenState extends State<LessonViewScreen> {
   late Future<Map<String, dynamic>> _futureLesson;
   VideoPlayerController? _videoPlayerController;
   ChewieController? _chewieController;
+  YoutubePlayerController? _youtubeController;
 
   // Heart functionality variable
   bool isFavorited = false;
@@ -33,34 +35,45 @@ class _LessonViewScreenState extends State<LessonViewScreen> {
           setState(() {
             isFavorited = lesson['is_favorited'] ?? false;
           });
-          _videoPlayerController = VideoPlayerController.networkUrl(
-            Uri.parse(
-              lesson['video_url'] ??
-                  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-            ),
-          );
+          final videoUrl = lesson['video_url'];
+          if (videoUrl != null &&
+              (videoUrl.contains('youtu.be') ||
+                  videoUrl.contains('youtube.com'))) {
+            final videoId = YoutubePlayer.convertUrlToId(videoUrl);
+            _youtubeController = YoutubePlayerController(
+              initialVideoId: videoId ?? '',
+              flags: const YoutubePlayerFlags(autoPlay: false, mute: false),
+            );
+          } else {
+            _videoPlayerController = VideoPlayerController.networkUrl(
+              Uri.parse(
+                videoUrl ??
+                    'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+              ),
+            );
 
-          _videoPlayerController!.initialize().then((_) {
-            setState(() {
-              _chewieController = ChewieController(
-                videoPlayerController: _videoPlayerController!,
-                autoPlay: false,
-                looping: false,
-                aspectRatio: _videoPlayerController!.value.aspectRatio,
-                placeholder: Container(
-                  color: Colors.black12,
-                  child: const Center(child: CircularProgressIndicator()),
-                ),
-                materialProgressColors: ChewieProgressColors(
-                  playedColor: const Color(0xFF0066FF),
-                  handleColor: const Color(0xFF0066FF),
-                  backgroundColor: Colors.grey,
-                  bufferedColor: Colors.lightBlue,
-                ),
-                showControls: true,
-              );
+            _videoPlayerController!.initialize().then((_) {
+              setState(() {
+                _chewieController = ChewieController(
+                  videoPlayerController: _videoPlayerController!,
+                  autoPlay: false,
+                  looping: false,
+                  aspectRatio: _videoPlayerController!.value.aspectRatio,
+                  placeholder: Container(
+                    color: Colors.black12,
+                    child: const Center(child: CircularProgressIndicator()),
+                  ),
+                  materialProgressColors: ChewieProgressColors(
+                    playedColor: const Color(0xFF0066FF),
+                    handleColor: const Color(0xFF0066FF),
+                    backgroundColor: Colors.grey,
+                    bufferedColor: Colors.lightBlue,
+                  ),
+                  showControls: true,
+                );
+              });
             });
-          });
+          }
         })
         .catchError((error) {
           // Prevent crash by initializing with dummy if needed, but here just log
@@ -72,6 +85,7 @@ class _LessonViewScreenState extends State<LessonViewScreen> {
   void dispose() {
     _videoPlayerController?.dispose();
     _chewieController?.dispose();
+    _youtubeController?.dispose();
     super.dispose();
   }
 
@@ -151,7 +165,18 @@ class _LessonViewScreenState extends State<LessonViewScreen> {
                       width: double.infinity,
                       height: 220,
                       color: const Color(0xFFE3F2FF),
-                      child: _chewieController != null
+                      child: _youtubeController != null
+                          ? YoutubePlayer(
+                              controller: _youtubeController!,
+                              showVideoProgressIndicator: true,
+                              progressColors: const ProgressBarColors(
+                                playedColor: Color(0xFF0066FF),
+                                handleColor: Color(0xFF0066FF),
+                                backgroundColor: Colors.grey,
+                                bufferedColor: Colors.lightBlue,
+                              ),
+                            )
+                          : _chewieController != null
                           ? Chewie(controller: _chewieController!)
                           : const Center(
                               child: CircularProgressIndicator(
