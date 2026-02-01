@@ -22,8 +22,7 @@ class QuizScreen extends StatefulWidget {
 class _QuizScreenState extends State<QuizScreen> {
   List<dynamic> questions = [];
   int currentIndex = 0;
-  Map<int, int> selectedAnswers =
-      {}; // question index → selected option index (0-based)
+  Map<int, int> selectedAnswers = {};
   bool showResults = false;
   int score = 0;
   bool isLoading = true;
@@ -31,17 +30,23 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   void initState() {
     super.initState();
+    print(
+      'DEBUG: QuizScreen initState - lessonId: ${widget.lessonId}, lessonTitle: ${widget.lessonTitle}',
+    );
     _loadQuiz();
   }
 
   Future<void> _loadQuiz() async {
     try {
+      print('DEBUG: Loading quiz for lesson ${widget.lessonId}');
       final data = await QuizService.getQuizByLesson(widget.lessonId);
+      print('DEBUG: Quiz loaded, ${data.length} questions');
       setState(() {
         questions = data;
         isLoading = false;
       });
     } catch (e) {
+      print('DEBUG: Error loading quiz: $e');
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('خطأ في تحميل الاختبار: $e')));
@@ -50,6 +55,7 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   void _selectAnswer(int optionIndex) {
+    print('DEBUG: Selected answer $optionIndex for question $currentIndex');
     setState(() {
       selectedAnswers[currentIndex] = optionIndex;
     });
@@ -57,6 +63,7 @@ class _QuizScreenState extends State<QuizScreen> {
 
   void _nextOrFinish() {
     if (!selectedAnswers.containsKey(currentIndex)) {
+      print('DEBUG: No answer selected, showing warning');
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('يرجى اختيار إجابة')));
@@ -64,15 +71,18 @@ class _QuizScreenState extends State<QuizScreen> {
     }
 
     if (currentIndex < questions.length - 1) {
+      print('DEBUG: Moving to next question ${currentIndex + 1}');
       setState(() {
         currentIndex++;
       });
     } else {
+      print('DEBUG: All questions answered, calculating score');
       _calculateScore();
     }
   }
 
-  void _calculateScore() {
+  void _calculateScore() async {
+    print('DEBUG: Starting score calculation');
     int correctCount = 0;
     for (int i = 0; i < questions.length; i++) {
       final selected = selectedAnswers[i];
@@ -82,16 +92,62 @@ class _QuizScreenState extends State<QuizScreen> {
       }
     }
 
-    setState(() {
-      score = correctCount;
-      showResults = true;
-    });
+    print('DEBUG: Correct answers: $correctCount out of ${questions.length}');
+    double percentage = correctCount / questions.length;
+    print('DEBUG: Percentage: ${(percentage * 100).toStringAsFixed(1)}%');
+
+    bool isPassed = percentage >= 0.8;
+    print('DEBUG: Is passed? $isPassed');
+
+    int? nextLessonIdResult = null;
+
+    if (isPassed) {
+      try {
+        print(
+          'DEBUG: User passed, marking lesson ${widget.lessonId} as completed',
+        );
+
+        // Try to mark lesson as completed
+        print(
+          'DEBUG: Calling ApiService.markLessonCompleted(${widget.lessonId})',
+        );
+        final response = await ApiService.markLessonCompleted(widget.lessonId);
+        print('DEBUG: markLessonCompleted response: $response');
+
+        // Check if next_lesson_id is in response
+        if (response != null && response.containsKey('next_lesson_id')) {
+          nextLessonIdResult = response['next_lesson_id'];
+          print('DEBUG: Got next_lesson_id from response: $nextLessonIdResult');
+        } else {
+          print('DEBUG: No next_lesson_id in response, trying getNextLessonId');
+          nextLessonIdResult = await ApiService.getNextLessonId(
+            widget.lessonId,
+          );
+          print('DEBUG: getNextLessonId result: $nextLessonIdResult');
+        }
+      } catch (e) {
+        print('DEBUG: Error in markLessonCompleted: $e');
+      }
+    } else {
+      print(
+        'DEBUG: User failed (score < 80%), nextLessonIdResult remains null',
+      );
+    }
+
+    print('DEBUG: Final nextLessonIdResult: $nextLessonIdResult');
+    print(
+      'DEBUG: Navigating to ResultsPage with score=$correctCount, total=${questions.length}, nextLessonId=$nextLessonIdResult',
+    );
 
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (_) =>
-            ResultsPage(score: score, totalQuestions: questions.length),
+        builder: (_) => ResultsPage(
+          lessonId: widget.lessonId,
+          score: correctCount,
+          totalQuestions: questions.length,
+          nextLessonId: nextLessonIdResult,
+        ),
       ),
     );
   }
@@ -99,10 +155,12 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
+      print('DEBUG: Building loading screen');
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     if (questions.isEmpty) {
+      print('DEBUG: Building empty quiz screen');
       return Scaffold(
         appBar: AppBar(title: Text(widget.lessonTitle)),
         body: const Center(child: Text('لا يوجد أسئلة لهذا الدرس حالياً')),
@@ -112,6 +170,10 @@ class _QuizScreenState extends State<QuizScreen> {
     final currentQuestion = questions[currentIndex];
     final progress = (currentIndex + 1) / questions.length;
     final selected = selectedAnswers[currentIndex];
+
+    print(
+      'DEBUG: Building quiz screen - question ${currentIndex + 1}/${questions.length}',
+    );
 
     return Scaffold(
       body: Column(

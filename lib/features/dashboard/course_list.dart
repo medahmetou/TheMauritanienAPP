@@ -19,7 +19,18 @@ class CourseListScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(title: const Text('جميع الكورسات'), elevation: 0),
+      appBar: AppBar(
+        title: const Text('جميع الكورسات'),
+        elevation: 0,
+        // In the AppBar of profile_screen.dart, change:
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            // Instead of popping, navigate to dashboard
+            Navigator.pushReplacementNamed(context, Routes.dashboard);
+          },
+        ),
+      ),
       body: courseProvider.isLoading
           ? const Center(child: CircularProgressIndicator())
           : courseProvider.error.isNotEmpty
@@ -40,11 +51,14 @@ class CourseListScreen extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: GestureDetector(
                       onTap: () {
-                        Navigator.pushNamed(
-                          context,
-                          Routes.lessons,
-                          arguments: {'course_id': item['id']},
-                        );
+                        // FIXED: Changed from 'is_unlocked' to 'is_published'
+                        if (item['is_published'] ?? false) {
+                          Navigator.pushNamed(
+                            context,
+                            Routes.lessons,
+                            arguments: {'course_id': item['id']},
+                          );
+                        }
                       },
                       child: _buildCourseCard(item),
                     ),
@@ -56,6 +70,8 @@ class CourseListScreen extends StatelessWidget {
   }
 
   Widget _buildCourseCard(Map<String, dynamic> item) {
+    // FIXED: Changed from 'is_unlocked' to 'is_published'
+    final bool isUnlocked = item['is_published'] ?? false;
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -78,29 +94,32 @@ class CourseListScreen extends StatelessWidget {
               color: const Color(0xFFE8F4FF),
               borderRadius: BorderRadius.circular(12),
             ),
-            child:
-                (item['image_url'] != null &&
-                    item['image_url'].toString().isNotEmpty)
-                ? ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.network(
-                      item['image_url'].toString(),
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const Center(
-                        child: Icon(
-                          Icons.broken_image,
-                          size: 40,
-                          color: Colors.grey,
-                        ),
-                      ),
-                    ),
-                  )
+            child: isUnlocked
+                ? (item['image_url'] != null &&
+                          item['image_url'].toString().isNotEmpty)
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.network(
+                            item['image_url'].toString(),
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const Center(
+                              child: Icon(
+                                Icons.broken_image,
+                                size: 40,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ),
+                        )
+                      : const Center(
+                          child: Icon(
+                            Icons.image,
+                            size: 40,
+                            color: Color(0xFF0D6FB0),
+                          ),
+                        )
                 : const Center(
-                    child: Icon(
-                      Icons.image,
-                      size: 40,
-                      color: Color(0xFF0D6FB0),
-                    ),
+                    child: Icon(Icons.lock, size: 40, color: Colors.grey),
                   ),
           ),
           Expanded(

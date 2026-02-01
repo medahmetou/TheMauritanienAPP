@@ -152,6 +152,14 @@ class _AssessmentScreenState extends State<AssessmentScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('تقييم مستواك'),
+        // In the AppBar of profile_screen.dart, change:
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            // Instead of popping, navigate to dashboard
+            Navigator.pushReplacementNamed(context, Routes.dashboard);
+          },
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),

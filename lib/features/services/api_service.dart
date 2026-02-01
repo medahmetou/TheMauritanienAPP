@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:async';
+import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -359,6 +360,211 @@ class ApiService {
   static Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('token');
+  }
+
+  // ADD THIS METHOD: Update user XP
+  static Future<bool> _updateUserXP(int xpToAdd) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token') ?? '';
+
+      if (token.isEmpty) {
+        return false;
+      }
+
+      final response = await http.post(
+        Uri.parse('$backendHost/api/update-xp/'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'xp': xpToAdd}),
+      );
+
+      return response.statusCode == 200;
+    } catch (e) {
+      print('Error updating XP: $e');
+      return false;
+    }
+  }
+
+  // ... [keep all existing methods until markLessonCompleted] ...
+
+  // UPDATE WITH DEBUG PRINTS
+  static Future<Map<String, dynamic>> markLessonCompleted(int lessonId) async {
+    print('DEBUG ApiService: markLessonCompleted called for lesson $lessonId');
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token') ?? '';
+
+      print('DEBUG ApiService: Token exists? ${token.isNotEmpty}');
+
+      if (token.isEmpty) {
+        throw Exception('No authentication token');
+      }
+
+      final url = '$backendHost/api/lessons/$lessonId/complete/';
+      print('DEBUG ApiService: Calling URL: $url');
+
+      final response = await http.post(
+        Uri.parse(url),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({}),
+      );
+
+      print('DEBUG ApiService: Response status: ${response.statusCode}');
+      print('DEBUG ApiService: Response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        print('DEBUG ApiService: markLessonCompleted success: $responseData');
+
+        // Also update user XP when lesson is completed
+        print('DEBUG ApiService: Updating XP');
+        await _updateUserXP(10);
+
+        return responseData;
+      } else {
+        print(
+          'DEBUG ApiService: markLessonCompleted failed with status ${response.statusCode}',
+        );
+        throw Exception('Failed to mark lesson completed: ${response.body}');
+      }
+    } catch (e) {
+      print('DEBUG ApiService: Error in markLessonCompleted: $e');
+      throw e;
+    }
+  }
+
+  // ADD DEBUG PRINTS TO THIS METHOD TOO
+  static Future<int?> getNextLessonId(int currentLessonId) async {
+    print(
+      'DEBUG ApiService: getNextLessonId called for lesson $currentLessonId',
+    );
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token') ?? '';
+
+      print('DEBUG ApiService: Token for getNextLessonId? ${token.isNotEmpty}');
+
+      if (token.isEmpty) {
+        print('DEBUG ApiService: No token, returning null');
+        return null;
+      }
+
+      final url = '$backendHost/api/lessons/$currentLessonId/next-lesson/';
+      print('DEBUG ApiService: Calling URL: $url');
+
+      final response = await http.get(
+        Uri.parse(url),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      print(
+        'DEBUG ApiService: getNextLessonId response status: ${response.statusCode}',
+      );
+      print(
+        'DEBUG ApiService: getNextLessonId response body: ${response.body}',
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final nextId = data['next_lesson_id'];
+        print('DEBUG ApiService: Got next_lesson_id: $nextId');
+        return nextId;
+      } else {
+        print(
+          'DEBUG ApiService: getNextLessonId failed with status ${response.statusCode}',
+        );
+        return null;
+      }
+    } catch (e) {
+      print('DEBUG ApiService: Error in getNextLessonId: $e');
+      return null;
+    }
+  }
+
+  // ... [rest of the code] ...
+
+  // ADD THIS METHOD: Navigate to dashboard
+  static Future<void> navigateToDashboard(BuildContext context) async {
+    Navigator.pushReplacementNamed(context, '/dashboard');
+  }
+
+  // Add these methods to the ApiService class
+
+  // -------------------- GET LEADERBOARD DATA --------------------
+  // Update this method in api_service.dart
+  static Future<Map<String, dynamic>> getLeaderboardData() async {
+    final token = await _getToken();
+
+    try {
+      final response = await http
+          .get(
+            Uri.parse('$backendHost/api/leaderboard/'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      print('DEBUG: Leaderboard response status: ${response.statusCode}');
+      print('DEBUG: Leaderboard response body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+
+        // DEBUG: Print what we're getting
+        print('DEBUG: Leaderboard data keys: ${data.keys}');
+        if (data.containsKey('leaderboard')) {
+          print(
+            'DEBUG: Leaderboard items: ${(data['leaderboard'] as List).length}',
+          );
+        }
+
+        return data;
+      } else {
+        print(
+          'DEBUG: Leaderboard error: ${response.statusCode} - ${response.body}',
+        );
+        throw Exception('Failed to load leaderboard: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('DEBUG: Leaderboard catch error: $e');
+      rethrow;
+    }
+  }
+
+  // -------------------- GET USER PROGRESS DATA --------------------
+  static Future<Map<String, dynamic>> getUserProgress() async {
+    final token = await _getToken();
+
+    try {
+      final response = await http
+          .get(
+            Uri.parse('$backendHost/api/progress/'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        throw Exception('Failed to load progress data: ${response.statusCode}');
+      }
+    } catch (e) {
+      throw Exception('Error loading progress: $e');
+    }
   }
 }
 

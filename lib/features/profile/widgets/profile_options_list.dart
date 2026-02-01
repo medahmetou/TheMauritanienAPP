@@ -3,9 +3,101 @@ import 'package:the_mouritanien_app/features/auth/login_screen.dart'; // ← req
 import 'package:the_mouritanien_app/features/profile/widgets/edii_profile.dart';
 import 'package:the_mouritanien_app/features/services/api_service.dart';
 import 'package:the_mouritanien_app/services/api_service.dart'; // ← for logout method
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:the_mouritanien_app/features/progress/progress_screen.dart';
 
-class ProfileOptionsList extends StatelessWidget {
+class ProfileOptionsList extends StatefulWidget {
   const ProfileOptionsList({super.key});
+
+  @override
+  State<ProfileOptionsList> createState() => _ProfileOptionsListState();
+}
+
+class _ProfileOptionsListState extends State<ProfileOptionsList> {
+  bool _dailyNotifications = true;
+  int _weeklyGoal = 5; // Default: 5 lessons per week
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSettings();
+  }
+
+  Future<void> _loadSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _dailyNotifications = prefs.getBool('daily_notifications') ?? true;
+      _weeklyGoal = prefs.getInt('weekly_goal') ?? 5;
+    });
+  }
+
+  Future<void> _saveDailyNotifications(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('daily_notifications', value);
+    setState(() {
+      _dailyNotifications = value;
+    });
+  }
+
+  Future<void> _saveWeeklyGoal(int goal) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('weekly_goal', goal);
+    setState(() {
+      _weeklyGoal = goal;
+    });
+  }
+
+  void _showGoalSelector(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("أهداف التعلم الأسبوعية"),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text("كم درس تريد إكماله أسبوعياً؟"),
+            const SizedBox(height: 20),
+            Wrap(
+              spacing: 10, // horizontal space between buttons
+              runSpacing: 10, // vertical space if it wraps
+              alignment: WrapAlignment.center,
+              children: [3, 5, 7, 10]
+                  .map(
+                    (goal) => ElevatedButton(
+                      onPressed: () {
+                        _saveWeeklyGoal(goal);
+                        Navigator.pop(context);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              "تم تعيين الهدف: $goal دروس أسبوعياً",
+                            ),
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _weeklyGoal == goal
+                            ? Colors.blue
+                            : Colors.grey[300],
+                        foregroundColor: _weeklyGoal == goal
+                            ? Colors.white
+                            : Colors.black,
+                      ),
+                      child: Text("$goal"),
+                    ),
+                  )
+                  .toList(),
+            ),
+            const SizedBox(height: 10),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text("إلغاء"),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   // Helper method for real logout
   Future<void> _handleLogout(BuildContext context) async {
@@ -64,26 +156,53 @@ class ProfileOptionsList extends StatelessWidget {
 
         const SizedBox(height: 10),
 
-        _buildSectionTitle("الإعدادات العامة"),
+        _buildSectionTitle("التقدم والإنجازات"),
 
-        _buildSwitchItem(
-          icon: Icons.dark_mode_outlined,
-          title: "الوضع الليلي",
+        _buildOptionItem(
+          icon: Icons.trending_up_rounded,
+          title: "التقدم والإنجازات",
+          subtitle: "رؤية مستواك ونقاطك وإنجازاتك",
           iconColor: Colors.purple,
-          value: false,
-          onChanged: (val) {
-            // TODO: implement dark mode toggle later
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const ProgressScreen()),
+            );
           },
         ),
 
-        _buildOptionItem(
-          icon: Icons.language_outlined,
-          title: "اللغة",
-          subtitle: "العربية (الحسانية)",
-          iconColor: Colors.green,
-          onTap: () {
-            // TODO: implement language selector later
+        const SizedBox(height: 10),
+
+        _buildSectionTitle("الإعدادات العامة"),
+
+        // REPLACED: Dark Mode with Daily Notifications
+        _buildSwitchItem(
+          icon: Icons.notifications_active_outlined,
+          title: "إشعارات الدرس اليومي",
+          subtitle: "تذكير يومي بمواصلة التعلم",
+          iconColor: Colors.orange,
+          value: _dailyNotifications,
+          onChanged: (val) {
+            _saveDailyNotifications(val);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  val
+                      ? "تم تفعيل الإشعارات اليومية"
+                      : "تم إيقاف الإشعارات اليومية",
+                ),
+              ),
+            );
           },
+        ),
+
+        // REPLACED: Language with Learning Goals
+        _buildOptionItem(
+          icon: Icons.flag_outlined,
+          title: "أهداف التعلم",
+          subtitle: "الهدف: $_weeklyGoal درس أسبوعياً",
+          iconColor: Colors.green,
+          onTap: () => _showGoalSelector(context),
         ),
 
         const Padding(
@@ -97,7 +216,7 @@ class ProfileOptionsList extends StatelessWidget {
           iconColor: Colors.red,
           textColor: Colors.red,
           showTrailing: false,
-          onTap: () => _handleLogout(context), // ← this now works
+          onTap: () => _handleLogout(context),
         ),
       ],
     );
@@ -150,11 +269,13 @@ class ProfileOptionsList extends StatelessWidget {
   Widget _buildSwitchItem({
     required IconData icon,
     required String title,
+    String? subtitle,
     required Color iconColor,
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
     return ListTile(
+      onTap: null,
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
@@ -164,6 +285,7 @@ class ProfileOptionsList extends StatelessWidget {
         child: Icon(icon, color: iconColor),
       ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
+      subtitle: subtitle != null ? Text(subtitle) : null,
       trailing: Switch(value: value, onChanged: onChanged),
     );
   }

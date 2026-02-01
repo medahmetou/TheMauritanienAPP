@@ -1,5 +1,4 @@
-﻿// lib/features/dashboard/dashboard_screen.dart
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:the_mouritanien_app/features/services/api_service.dart';
 import 'package:the_mouritanien_app/services/api_service.dart';
 import 'package:the_mouritanien_app/routes/app_routes.dart';
@@ -15,11 +14,24 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   late Future<Map<String, dynamic>> _futureData;
   int _currentIndex = 0;
+  bool _showAssessmentDialog = false;
+  bool _dialogShownThisSession = false;
 
   @override
   void initState() {
     super.initState();
     _futureData = _loadDashboard();
+    _checkIfNewUser();
+  }
+
+  Future<void> _checkIfNewUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    final hasSeenDialog = prefs.getBool('has_seen_assessment_dialog') ?? false;
+    if (!hasSeenDialog) {
+      setState(() {
+        _showAssessmentDialog = true;
+      });
+    }
   }
 
   Future<Map<String, dynamic>> _loadDashboard() async {
@@ -64,7 +76,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             final int completedLessons = data['completed_lessons'] ?? 0;
             final String progress = data['progress'] ?? '0%';
 
-            // Safe access - prevents crash if key missing/null
             final List<dynamic> courses = data['courses'] is List
                 ? data['courses'] as List<dynamic>
                 : [];
@@ -72,9 +83,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             final Map<String, dynamic>? continueData = data['continue_data'];
             final bool assessmentNeeded = data['assessment_needed'] ?? false;
 
-            // Show level assessment dialog (once) when needed
-            if (assessmentNeeded) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
+            // Show assessment dialog only once for new users
+            if (_showAssessmentDialog && !_dialogShownThisSession) {
+              _dialogShownThisSession = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) async {
+                final prefs = await SharedPreferences.getInstance();
+
                 showDialog(
                   context: context,
                   barrierDismissible: false,
@@ -88,15 +102,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                     actions: [
                       TextButton(
-                        onPressed: () => Navigator.pop(context),
+                        onPressed: () {
+                          Navigator.pop(context);
+                          prefs.setBool('has_seen_assessment_dialog', true);
+                          setState(() {
+                            _showAssessmentDialog = false;
+                          });
+                        },
                         child: const Text(
-                          'إلغاء',
+                          'لاحقاً',
                           style: TextStyle(color: Colors.grey),
                         ),
                       ),
                       TextButton(
                         onPressed: () {
                           Navigator.pop(context);
+                          prefs.setBool('has_seen_assessment_dialog', true);
+                          setState(() {
+                            _showAssessmentDialog = false;
+                          });
                           Navigator.pushNamed(context, Routes.assessment);
                         },
                         child: const Text('ابدأ الاختبار الآن'),
@@ -147,25 +171,50 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                   const SizedBox(height: 24),
 
-                  // Stats row
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _buildStatItem('أيام الاستمرار', '$streak'),
-                      _buildStatItem('دروس مكتملة', '$completedLessons'),
-                      _buildStatItem('التقدم', progress),
-                    ],
+                  // Stats row - FIXED OVERFLOW
+                  SizedBox(
+                    height: 110, // Fixed height to prevent overflow
+                    child: Row(
+                      children: [
+                        _buildStatItem(
+                          'أيام الاستمرار',
+                          '$streak',
+                          Icons.local_fire_department,
+                          Colors.orange,
+                        ),
+                        const SizedBox(width: 8),
+                        _buildStatItem(
+                          'دروس مكتملة',
+                          '$completedLessons',
+                          Icons.check_circle,
+                          Colors.green,
+                        ),
+                        const SizedBox(width: 8),
+                        _buildStatItem(
+                          'التقدم',
+                          progress,
+                          Icons.trending_up,
+                          Colors.blue,
+                        ),
+                      ],
+                    ),
                   ),
 
                   const SizedBox(height: 28),
 
-                  // Continue learning banner (priority when available)
+                  // Continue learning banner - ONLY if user has not completed assessment
+                  // AND there's a lesson in progress that's published
                   if (!assessmentNeeded && continueData != null) ...[
-                    _buildContinueBanner(context, continueData),
-                    const SizedBox(height: 28),
+                    if (continueData['lesson_id'] != null &&
+                        continueData['course_id'] != null) ...[
+                      _buildContinueBanner(context, continueData),
+                      const SizedBox(height: 28),
+                    ],
                   ]
-                  // Assessment banner (alternative when needed)
-                  else if (assessmentNeeded) ...[
+                  // Assessment banner (only if no continue data but assessment is needed)
+                  else if (assessmentNeeded &&
+                      (continueData == null ||
+                          continueData['lesson_id'] == null)) ...[
                     _buildAssessmentBanner(context),
                     const SizedBox(height: 28),
                   ],
@@ -186,7 +235,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           Navigator.pushNamed(context, Routes.courseList);
                         },
                         style: TextButton.styleFrom(
-                          padding: EdgeInsets.zero, // keeps original layout
+                          padding: EdgeInsets.zero,
                           minimumSize: Size.zero,
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
@@ -200,9 +249,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 16),
-
                   // Horizontal courses list
                   SizedBox(
                     height: 278,
@@ -213,18 +260,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       itemBuilder: (context, index) {
                         return GestureDetector(
                           onTap: () {
-                            Navigator.pushNamed(
-                              context,
-                              Routes.lessons,
-                              arguments: {'course_id': courses[index]['id']},
-                            );
+                            if (courses[index]['is_published'] ?? false) {
+                              Navigator.pushNamed(
+                                context,
+                                Routes.lessons,
+                                arguments: {'course_id': courses[index]['id']},
+                              );
+                            }
                           },
                           child: _buildCourseCard(courses[index]),
                         );
                       },
                     ),
                   ),
-
                   const SizedBox(height: 24),
                 ],
               ),
@@ -233,58 +281,465 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       ),
 
-      // Bottom navigation (unchanged)
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (index) {
-          setState(() => _currentIndex = index);
-          switch (index) {
-            case 0:
-              Navigator.pushReplacementNamed(context, Routes.dashboard);
-              break;
-            case 1:
-              Navigator.pushReplacementNamed(context, Routes.lessons);
-              break;
-            case 2:
-              Navigator.pushReplacementNamed(context, Routes.leaderboard);
-              break;
-            case 3:
-              Navigator.pushReplacementNamed(context, Routes.profile);
-              break;
-          }
-        },
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
-        selectedItemColor: const Color(0xFF0D6FB0),
-        unselectedItemColor: Colors.grey,
-        showSelectedLabels: false,
-        showUnselectedLabels: false,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.school), label: 'Learn'),
-          BottomNavigationBarItem(icon: Icon(Icons.book), label: 'Library'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
-        ],
+      // Replace JUST the bottomNavigationBar section in your DashboardScreen.dart
+      // Find this section (around line 230-260) and replace it:
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(20),
+            topRight: Radius.circular(20),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 20,
+              spreadRadius: 2,
+              offset: const Offset(0, -5),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(20),
+            topRight: Radius.circular(20),
+          ),
+          child: BottomNavigationBar(
+            currentIndex: _currentIndex,
+            onTap: (index) {
+              setState(() => _currentIndex = index);
+              switch (index) {
+                case 0:
+                  Navigator.pushReplacementNamed(context, Routes.dashboard);
+                  break;
+                case 1:
+                  Navigator.pushReplacementNamed(context, Routes.courseList);
+                  break;
+                case 2:
+                  Navigator.pushReplacementNamed(context, Routes.leaderboard);
+                  break;
+                case 3:
+                  Navigator.pushReplacementNamed(context, Routes.profile);
+                  break;
+              }
+            },
+            type: BottomNavigationBarType.fixed,
+            backgroundColor: Colors.white,
+            selectedItemColor: const Color(
+              0xFF0D6FB0,
+            ), // Primary blue from your dashboard
+            unselectedItemColor: Colors.grey[600],
+            selectedLabelStyle: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Cairo', // Use your Arabic font if available
+            ),
+            unselectedLabelStyle: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w500,
+            ),
+            iconSize: 24,
+            showSelectedLabels: true,
+            showUnselectedLabels: true,
+            elevation: 10,
+            items: [
+              BottomNavigationBarItem(
+                icon: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _currentIndex == 0
+                        ? const Color(0xFF0D6FB0).withOpacity(0.1)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.home_rounded,
+                        color: _currentIndex == 0
+                            ? const Color(0xFF0D6FB0)
+                            : Colors.grey[600],
+                        size: 22,
+                      ),
+                      if (_currentIndex == 0)
+                        Container(
+                          margin: const EdgeInsets.only(top: 2),
+                          height: 4,
+                          width: 4,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF0D6FB0),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                label: 'الرئيسية',
+                activeIcon: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0D6FB0).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.home_filled,
+                        color: const Color(0xFF0D6FB0),
+                        size: 22,
+                      ),
+                      Container(
+                        margin: const EdgeInsets.only(top: 2),
+                        height: 4,
+                        width: 4,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF0D6FB0),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              BottomNavigationBarItem(
+                icon: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _currentIndex == 1
+                        ? const Color(0xFF0D6FB0).withOpacity(0.1)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.school_outlined,
+                        color: _currentIndex == 1
+                            ? const Color(0xFF0D6FB0)
+                            : Colors.grey[600],
+                        size: 22,
+                      ),
+                      if (_currentIndex == 1)
+                        Container(
+                          margin: const EdgeInsets.only(top: 2),
+                          height: 4,
+                          width: 4,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF0D6FB0),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                label: 'الدروس',
+                activeIcon: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0D6FB0).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.school_rounded,
+                        color: const Color(0xFF0D6FB0),
+                        size: 22,
+                      ),
+                      Container(
+                        margin: const EdgeInsets.only(top: 2),
+                        height: 4,
+                        width: 4,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF0D6FB0),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              BottomNavigationBarItem(
+                icon: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _currentIndex == 2
+                        ? const Color(0xFF0D6FB0).withOpacity(0.1)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.leaderboard_outlined,
+                        color: _currentIndex == 2
+                            ? const Color(0xFF0D6FB0)
+                            : Colors.grey[600],
+                        size: 22,
+                      ),
+                      if (_currentIndex == 2)
+                        Container(
+                          margin: const EdgeInsets.only(top: 2),
+                          height: 4,
+                          width: 4,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF0D6FB0),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                label: 'التصنيف',
+                activeIcon: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0D6FB0).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.leaderboard,
+                        color: const Color(0xFF0D6FB0),
+                        size: 22,
+                      ),
+                      Container(
+                        margin: const EdgeInsets.only(top: 2),
+                        height: 4,
+                        width: 4,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF0D6FB0),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              BottomNavigationBarItem(
+                icon: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _currentIndex == 3
+                        ? const Color(0xFF0D6FB0).withOpacity(0.1)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.person_outline,
+                        color: _currentIndex == 3
+                            ? const Color(0xFF0D6FB0)
+                            : Colors.grey[600],
+                        size: 22,
+                      ),
+                      if (_currentIndex == 3)
+                        Container(
+                          margin: const EdgeInsets.only(top: 2),
+                          height: 4,
+                          width: 4,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF0D6FB0),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                label: 'حسابي',
+                activeIcon: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0D6FB0).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.person,
+                        color: const Color(0xFF0D6FB0),
+                        size: 22,
+                      ),
+                      Container(
+                        margin: const EdgeInsets.only(top: 2),
+                        height: 4,
+                        width: 4,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF0D6FB0),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
+
+      // ALTERNATIVE SIMPLER VERSION (if you prefer cleaner look):
+      //
+      // bottomNavigationBar: BottomNavigationBar(
+      //   currentIndex: _currentIndex,
+      //   onTap: (index) {
+      //     setState(() => _currentIndex = index);
+      //     switch (index) {
+      //       case 0:
+      //         Navigator.pushReplacementNamed(context, Routes.dashboard);
+      //         break;
+      //       case 1:
+      //         Navigator.pushReplacementNamed(context, Routes.courseList);
+      //         break;
+      //       case 2:
+      //         Navigator.pushReplacementNamed(context, Routes.leaderboard);
+      //         break;
+      //       case 3:
+      //         Navigator.pushReplacementNamed(context, Routes.profile);
+      //         break;
+      //     }
+      //   },
+      //   type: BottomNavigationBarType.fixed,
+      //   backgroundColor: Colors.white,
+      //   selectedItemColor: const Color(0xFF0D6FB0),
+      //   unselectedItemColor: Colors.grey[600],
+      //   selectedLabelStyle: const TextStyle(
+      //     fontSize: 11,
+      //     fontWeight: FontWeight.bold,
+      //   ),
+      //   unselectedLabelStyle: const TextStyle(
+      //     fontSize: 10,
+      //   ),
+      //   elevation: 10,
+      //   items: [
+      //     BottomNavigationBarItem(
+      //       icon: Icon(
+      //         _currentIndex == 0 ? Icons.home : Icons.home_outlined,
+      //         size: 24,
+      //       ),
+      //       label: 'الرئيسية',
+      //     ),
+      //     BottomNavigationBarItem(
+      //       icon: Icon(
+      //         _currentIndex == 1 ? Icons.school : Icons.school_outlined,
+      //         size: 24,
+      //       ),
+      //       label: 'الدروس',
+      //     ),
+      //     BottomNavigationBarItem(
+      //       icon: Icon(
+      //         _currentIndex == 2 ? Icons.leaderboard : Icons.leaderboard_outlined,
+      //         size: 24,
+      //       ),
+      //       label: 'التصنيف',
+      //     ),
+      //     BottomNavigationBarItem(
+      //       icon: Icon(
+      //         _currentIndex == 3 ? Icons.person : Icons.person_outline,
+      //         size: 24,
+      //       ),
+      //       label: 'حسابي',
+      //     ),
+      //   ],
+      // ),
     );
   }
 
-  // ── Helper Widgets ──────────────────────────────────────────────────────────
-
-  Widget _buildStatItem(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          value,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+  Widget _buildStatItem(
+    String label,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
+    return Flexible(
+      // ← Changed from Expanded to Flexible
+      fit: FlexFit.tight, // ← ensures it fills available space without overflow
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.all(12),
+        constraints: const BoxConstraints(minHeight: 100),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+          border: Border.all(color: Colors.grey.shade100, width: 1),
         ),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          style: const TextStyle(color: Colors.black54, fontSize: 13),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, color: color, size: 18),
+                ),
+                Flexible(
+                  // ← Added Flexible here for the value text
+                  child: Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: color,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey[700],
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
@@ -440,6 +895,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildCourseCard(Map<String, dynamic> item) {
+    final bool isUnlocked = item['is_published'] ?? false;
     return Container(
       width: 260,
       padding: const EdgeInsets.all(16),
@@ -463,30 +919,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
               color: const Color(0xFFE8F4FF),
               borderRadius: BorderRadius.circular(12),
             ),
-            child:
-                (item['image_url'] != null &&
-                    item['image_url'].toString().isNotEmpty)
-                ? ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.network(
-                      item['image_url'].toString(),
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                      errorBuilder: (_, __, ___) => const Center(
-                        child: Icon(
-                          Icons.broken_image,
-                          size: 48,
-                          color: Colors.grey,
-                        ),
-                      ),
-                    ),
-                  )
+            child: isUnlocked
+                ? (item['image_url'] != null &&
+                          item['image_url'].toString().isNotEmpty)
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.network(
+                            item['image_url'].toString(),
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            errorBuilder: (_, __, ___) => const Center(
+                              child: Icon(
+                                Icons.broken_image,
+                                size: 48,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ),
+                        )
+                      : const Center(
+                          child: Icon(
+                            Icons.image,
+                            size: 48,
+                            color: Color(0xFF0D6FB0),
+                          ),
+                        )
                 : const Center(
-                    child: Icon(
-                      Icons.image,
-                      size: 48,
-                      color: Color(0xFF0D6FB0),
-                    ),
+                    child: Icon(Icons.lock, size: 48, color: Colors.grey),
                   ),
           ),
           const SizedBox(height: 12),

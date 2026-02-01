@@ -3,6 +3,7 @@ import 'package:the_mouritanien_app/features/profile/widgets/user_header.dart';
 import 'package:the_mouritanien_app/features/profile/widgets/learningprogresscard.dart';
 import 'package:the_mouritanien_app/features/profile/widgets/profile_options_list.dart';
 import 'package:the_mouritanien_app/features/services/api_service.dart';
+import 'package:the_mouritanien_app/routes/app_routes.dart';
 import 'package:the_mouritanien_app/services/api_service.dart';
 import 'user_model.dart';
 
@@ -71,7 +72,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     // We have user data → show profile
     return Scaffold(
-      appBar: AppBar(title: const Text('الملف الشخصي')),
+      appBar: AppBar(
+        title: const Text(
+          'الملف الشخصي',
+        ), // In the AppBar of profile_screen.dart, change:
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            // Instead of popping, navigate to dashboard
+            Navigator.pushReplacementNamed(context, Routes.dashboard);
+          },
+        ),
+      ),
+
       body: RefreshIndicator(
         onRefresh: _loadUserProfile,
         child: SingleChildScrollView(
