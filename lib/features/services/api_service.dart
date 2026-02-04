@@ -566,6 +566,54 @@ class ApiService {
       throw Exception('Error loading progress: $e');
     }
   }
+  // In api_service.dart, add these methods for the new unlocking system:
+
+  // Add these methods to the ApiService class
+  // -------------------- CHECK COURSE UNLOCK STATUS --------------------
+  static Future<bool> checkCourseUnlockStatus(int courseId) async {
+    try {
+      final token = await _getToken();
+      final response = await http.get(
+        Uri.parse('$backendHost/api/courses/$courseId/unlock-status/'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data['is_unlocked'] ?? false;
+      }
+      return false;
+    } catch (e) {
+      print('Error checking course unlock status: $e');
+      return false;
+    }
+  }
+
+  // -------------------- CHECK LESSON UNLOCK STATUS --------------------
+  static Future<bool> checkLessonUnlockStatus(int lessonId) async {
+    try {
+      final token = await _getToken();
+      final response = await http.get(
+        Uri.parse('$backendHost/api/lessons/$lessonId/unlock-status/'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data['is_unlocked'] ?? false;
+      }
+      return false;
+    } catch (e) {
+      print('Error checking lesson unlock status: $e');
+      return false;
+    }
+  }
 }
 
 class QuizService {

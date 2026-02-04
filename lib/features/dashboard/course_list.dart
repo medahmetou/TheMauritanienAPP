@@ -52,7 +52,7 @@ class CourseListScreen extends StatelessWidget {
                     child: GestureDetector(
                       onTap: () {
                         // FIXED: Changed from 'is_unlocked' to 'is_published'
-                        if (item['is_published'] ?? false) {
+                        if (item['is_unlocked'] ?? false) {
                           Navigator.pushNamed(
                             context,
                             Routes.lessons,
@@ -71,7 +71,7 @@ class CourseListScreen extends StatelessWidget {
 
   Widget _buildCourseCard(Map<String, dynamic> item) {
     // FIXED: Changed from 'is_unlocked' to 'is_published'
-    final bool isUnlocked = item['is_published'] ?? false;
+    final bool isUnlocked = item['is_unlocked'] ?? false;
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,

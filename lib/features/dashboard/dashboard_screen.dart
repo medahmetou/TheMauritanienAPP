@@ -260,7 +260,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       itemBuilder: (context, index) {
                         return GestureDetector(
                           onTap: () {
-                            if (courses[index]['is_published'] ?? false) {
+                            if (courses[index]['is_unlocked'] ?? false) {
                               Navigator.pushNamed(
                                 context,
                                 Routes.lessons,
@@ -895,7 +895,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildCourseCard(Map<String, dynamic> item) {
-    final bool isUnlocked = item['is_published'] ?? false;
+    final bool isUnlocked = item['is_unlocked'] ?? false;
     return Container(
       width: 260,
       padding: const EdgeInsets.all(16),

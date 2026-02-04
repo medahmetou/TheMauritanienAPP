@@ -124,7 +124,7 @@ class _LessonsListScreenState extends State<LessonsListScreen> {
                       itemCount: lessons.length,
                       itemBuilder: (context, index) {
                         final lesson = lessons[index];
-                        final bool isUnlocked = lesson['is_published'] ?? false;
+                        final bool isUnlocked = lesson['is_unlocked'] ?? false;
                         final bool isCompleted =
                             lesson['is_completed'] ?? false;
 

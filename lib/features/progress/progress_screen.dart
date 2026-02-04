@@ -266,39 +266,54 @@ class _ProgressScreenState extends State<ProgressScreen> {
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: 1.5,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          children: [
-            _buildStatCard(
-              'الأيام المتتالية',
-              '${stats['current_streak']}',
-              Icons.local_fire_department,
-              Colors.deepOrange,
-            ),
-            _buildStatCard(
-              'إجمالي النقاط',
-              '${stats['completed_lessons'] * 10}',
-              Icons.star,
-              Colors.amber,
-            ),
-            _buildStatCard(
-              'الدروس المكتملة',
-              '${stats['completed_lessons']}',
-              Icons.check_circle,
-              Colors.green,
-            ),
-            _buildStatCard(
-              'الساعات المخصصة',
-              '${stats['total_watched_hours']}',
-              Icons.timer,
-              Colors.blue,
-            ),
-          ],
+
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final itemWidth = (constraints.maxWidth - 16) / 2;
+
+            return Wrap(
+              spacing: 16,
+              runSpacing: 16,
+              children: [
+                SizedBox(
+                  width: itemWidth,
+                  child: _buildStatCard(
+                    'الأيام المتتالية',
+                    '${stats['current_streak']}',
+                    Icons.local_fire_department,
+                    Colors.deepOrange,
+                  ),
+                ),
+                SizedBox(
+                  width: itemWidth,
+                  child: _buildStatCard(
+                    'إجمالي النقاط',
+                    '${stats['completed_lessons'] * 10}',
+                    Icons.star,
+                    Colors.amber,
+                  ),
+                ),
+                SizedBox(
+                  width: itemWidth,
+                  child: _buildStatCard(
+                    'الدروس المكتملة',
+                    '${stats['completed_lessons']}',
+                    Icons.check_circle,
+                    Colors.green,
+                  ),
+                ),
+                SizedBox(
+                  width: itemWidth,
+                  child: _buildStatCard(
+                    'الساعات المخصصة',
+                    '${stats['total_watched_hours']}',
+                    Icons.timer,
+                    Colors.blue,
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ],
     );
@@ -314,21 +329,42 @@ class _ProgressScreenState extends State<ProgressScreen> {
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(
+          vertical: 14, // 🔥 reduced vertical padding
+          horizontal: 16,
+        ),
         child: Column(
+          mainAxisSize: MainAxisSize.min, // 🔥 critical
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: color, size: 32),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            Icon(
+              icon,
+              color: color,
+              size: 28, // 🔥 slightly smaller
             ),
+
+            const SizedBox(height: 6),
+
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+
             const SizedBox(height: 4),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              ),
             ),
           ],
         ),
@@ -336,6 +372,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
     );
   }
 
+  // The rest of your code remains 100% unchanged
   Widget _buildCourseProgress(List<dynamic> courseProgress) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
