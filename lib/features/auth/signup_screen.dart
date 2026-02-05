@@ -25,12 +25,7 @@ class _SignupScreenState extends State<SignupScreen> {
   void _signup() async {
     if (!_formKey.currentState!.validate()) return;
 
-    if (_passwordController.text != _confirmPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('كلمة المرور وتأكيدها غير متطابقين')),
-      );
-      return;
-    }
+    // No need for separate password match check; it's in validator now
 
     setState(() => _isLoading = true);
 
@@ -55,9 +50,44 @@ class _SignupScreenState extends State<SignupScreen> {
     } catch (e) {
       if (!mounted) return;
 
+      String errorMessage = e.toString().replaceFirst('Exception: ', '');
+
+      // Handle specific backend errors with exact messages for cybersecurity robustness
+      if (errorMessage.contains('Email already exists')) {
+        errorMessage = 'البريد الإلكتروني مستخدم بالفعل';
+      } else if (errorMessage.contains(
+        'Password must be at least 8 characters',
+      )) {
+        errorMessage = 'كلمة المرور يجب أن تكون على الأقل 8 أحرف';
+      } else if (errorMessage.contains(
+        'Password must be less than 128 characters',
+      )) {
+        errorMessage = 'كلمة المرور يجب أن تكون أقل من 128 حرف';
+      } else if (errorMessage.contains(
+        'Password must contain at least one uppercase letter',
+      )) {
+        errorMessage = 'يجب أن تحتوي كلمة المرور على حرف كبير واحد على الأقل';
+      } else if (errorMessage.contains(
+        'Password must contain at least one lowercase letter',
+      )) {
+        errorMessage = 'يجب أن تحتوي كلمة المرور على حرف صغير واحد على الأقل';
+      } else if (errorMessage.contains(
+        'Password must contain at least one number',
+      )) {
+        errorMessage = 'يجب أن تحتوي كلمة المرور على رقم واحد على الأقل';
+      } else if (errorMessage.contains(
+        'Password must contain at least one special character',
+      )) {
+        errorMessage = 'يجب أن تحتوي كلمة المرور على رمز خاص واحد على الأقل';
+      } else if (errorMessage.contains('Password contains a common pattern')) {
+        errorMessage = 'كلمة المرور تحتوي على نمط شائع، اختر كلمة مرور أقوى';
+      } else {
+        errorMessage = errorMessage;
+      }
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          content: Text(errorMessage),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -132,9 +162,15 @@ class _SignupScreenState extends State<SignupScreen> {
                             ),
                           ),
                         ),
-                        validator: (value) => (value == null || value.isEmpty)
-                            ? 'الرجاء إدخال الاسم الكامل'
-                            : null,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'الاسم الكامل مطلوب';
+                          }
+                          if (value.length < 3) {
+                            return 'الاسم يجب أن يكون على الأقل 3 أحرف';
+                          }
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
@@ -159,9 +195,18 @@ class _SignupScreenState extends State<SignupScreen> {
                             ),
                           ),
                         ),
-                        validator: (value) => (value == null || value.isEmpty)
-                            ? 'الرجاء إدخال البريد الإلكتروني'
-                            : null,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'البريد الإلكتروني مطلوب';
+                          }
+                          // Validate email format for cybersecurity (prevent invalid submissions)
+                          if (!RegExp(
+                            r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                          ).hasMatch(value)) {
+                            return 'بريد إلكتروني غير صالح';
+                          }
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
@@ -175,9 +220,9 @@ class _SignupScreenState extends State<SignupScreen> {
                           suffixIcon: IconButton(
                             icon: Icon(
                               _obscurePassword
-                                  ? Icons.visibility
-                                  : Icons.visibility_off,
-                              color: Color(0xFF0A6DB0),
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
+                              color: Colors.grey,
                             ),
                             onPressed: () => setState(
                               () => _obscurePassword = !_obscurePassword,
@@ -197,9 +242,48 @@ class _SignupScreenState extends State<SignupScreen> {
                             ),
                           ),
                         ),
-                        validator: (value) => (value == null || value.isEmpty)
-                            ? 'كلمة المرور مطلوبة'
-                            : null,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'كلمة المرور مطلوبة';
+                          }
+                          // Client-side password strength validation matching backend for bulletproof cybersecurity
+                          if (value.length < 8) {
+                            return 'كلمة المرور يجب أن تكون على الأقل 8 أحرف';
+                          }
+                          if (value.length > 128) {
+                            return 'كلمة المرور يجب أن تكون أقل من 128 حرف';
+                          }
+                          if (!RegExp(r'[A-Z]').hasMatch(value)) {
+                            return 'يجب أن تحتوي كلمة المرور على حرف كبير واحد على الأقل';
+                          }
+                          if (!RegExp(r'[a-z]').hasMatch(value)) {
+                            return 'يجب أن تحتوي كلمة المرور على حرف صغير واحد على الأقل';
+                          }
+                          if (!RegExp(r'\d').hasMatch(value)) {
+                            return 'يجب أن تحتوي كلمة المرور على رقم واحد على الأقل';
+                          }
+                          if (!RegExp(
+                            r'[!@#$%^&*(),.?":{}|<>]',
+                          ).hasMatch(value)) {
+                            return 'يجب أن تحتوي كلمة المرور على رمز خاص واحد على الأقل';
+                          }
+                          // Check common patterns
+                          List<String> commonPatterns = [
+                            '12345678',
+                            'password',
+                            'qwerty',
+                            'admin',
+                            'letmein',
+                            'welcome',
+                          ];
+                          String lowerValue = value.toLowerCase();
+                          for (String pattern in commonPatterns) {
+                            if (lowerValue.contains(pattern)) {
+                              return 'كلمة المرور تحتوي على نمط شائع: $pattern';
+                            }
+                          }
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
@@ -213,9 +297,9 @@ class _SignupScreenState extends State<SignupScreen> {
                           suffixIcon: IconButton(
                             icon: Icon(
                               _obscureConfirm
-                                  ? Icons.visibility
-                                  : Icons.visibility_off,
-                              color: Color(0xFF0A6DB0),
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
+                              color: Colors.grey,
                             ),
                             onPressed: () => setState(
                               () => _obscureConfirm = !_obscureConfirm,
@@ -235,9 +319,15 @@ class _SignupScreenState extends State<SignupScreen> {
                             ),
                           ),
                         ),
-                        validator: (value) => (value == null || value.isEmpty)
-                            ? 'تأكيد كلمة المرور مطلوب'
-                            : null,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'تأكيد كلمة المرور مطلوب';
+                          }
+                          if (value != _passwordController.text) {
+                            return 'كلمة المرور وتأكيدها غير متطابقين';
+                          }
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 32),
                       Container(

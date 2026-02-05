@@ -132,27 +132,6 @@ class ResultsPage extends StatelessWidget {
               child: const Text("العودة للرئيسية"),
             ),
 
-            // DEBUG TEST Button
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () {
-                print('DEBUG TEST: Testing next lesson fetch');
-                ApiService.getNextLessonId(lessonId).then((value) {
-                  print('DEBUG TEST: getNextLessonId result: $value');
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Next Lesson ID: ${value ?? "NULL"}'),
-                    ),
-                  );
-                });
-              },
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size(double.infinity, 50),
-                backgroundColor: Colors.purple,
-              ),
-              child: const Text("DEBUG: Test Next Lesson Fetch"),
-            ),
-
             // Show Next Lesson button ONLY if passed AND nextLessonId exists
             if (isPassed && nextLessonId != null) ...[
               const SizedBox(height: 16),

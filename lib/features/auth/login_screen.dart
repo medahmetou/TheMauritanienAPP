@@ -46,9 +46,22 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       if (!mounted) return;
 
+      String errorMessage = e.toString().replaceFirst('Exception: ', '');
+
+      // Handle specific backend errors with exact messages
+      if (errorMessage.contains('Invalid email or password')) {
+        errorMessage = 'البريد الإلكتروني أو كلمة المرور غير صحيح';
+      } else if (errorMessage.contains('Account locked')) {
+        errorMessage = errorMessage; // Already specific from backend
+      } else if (errorMessage.contains('Too many failed attempts')) {
+        errorMessage = 'محاولات فاشلة كثيرة. حاول لاحقًا';
+      } else {
+        errorMessage = 'فشل تسجيل الدخول: $errorMessage';
+      }
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          content: Text(errorMessage),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -124,9 +137,18 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                         ),
-                        validator: (value) => (value == null || value.isEmpty)
-                            ? 'الرجاء إدخال البريد الإلكتروني'
-                            : null,
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'الرجاء إدخال البريد الإلكتروني';
+                          }
+                          // Validate email format for cybersecurity (prevent invalid submissions)
+                          if (!RegExp(
+                            r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                          ).hasMatch(value)) {
+                            return 'بريد إلكتروني غير صالح';
+                          }
+                          return null;
+                        },
                       ),
                       const SizedBox(height: 16),
                       TextFormField(
@@ -140,9 +162,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           suffixIcon: IconButton(
                             icon: Icon(
                               _obscurePassword
-                                  ? Icons.visibility
-                                  : Icons.visibility_off,
-                              color: Color(0xFF0A6DB0),
+                                  ? Icons.visibility_off
+                                  : Icons.visibility,
+                              color: Colors.grey,
                             ),
                             onPressed: () => setState(
                               () => _obscurePassword = !_obscurePassword,
