@@ -1,6 +1,5 @@
-﻿// splash_screen.dart - Fully corrected, astonishing & professional version
-import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart'; // make sure this is added: flutter pub add flutter_animate
+﻿import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/constants/app_assets.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -43,7 +42,6 @@ class _SplashScreenState extends State<SplashScreen> {
         child: SafeArea(
           child: Stack(
             children: [
-              // Subtle animated background using logo
               Positioned.fill(
                 child: Opacity(
                   opacity: 0.15,
