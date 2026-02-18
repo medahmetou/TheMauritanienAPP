@@ -5,7 +5,7 @@ import 'package:the_mouritanien_app/features/services/api_service.dart';
 import 'package:the_mouritanien_app/routes/app_routes.dart';
 import 'package:video_player/video_player.dart';
 import 'package:the_mouritanien_app/services/api_service.dart';
-import 'package:the_mouritanien_app/features/quiz/quiz_screen.dart'; // ← Add this import for QuizScreen
+import 'package:the_mouritanien_app/features/quiz/quiz_screen.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 class LessonViewScreen extends StatefulWidget {

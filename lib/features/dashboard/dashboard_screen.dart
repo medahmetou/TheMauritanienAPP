@@ -17,6 +17,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _showAssessmentDialog = false;
   bool _dialogShownThisSession = false;
 
+  // متغيرات جديدة لنافذة الترحيب
+  bool _showWelcomeDialog = false;
+  bool _welcomeDialogShownThisSession = false;
+
   @override
   void initState() {
     super.initState();
@@ -24,10 +28,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _checkIfNewUser();
   }
 
+  // دالة _checkIfNewUser المعدلة
   Future<void> _checkIfNewUser() async {
     final prefs = await SharedPreferences.getInstance();
-    final hasSeenDialog = prefs.getBool('has_seen_assessment_dialog') ?? false;
-    if (!hasSeenDialog) {
+    final hasSeenWelcomeDialog =
+        prefs.getBool('has_seen_welcome_dialog') ?? false;
+    final hasSeenAssessmentDialog =
+        prefs.getBool('has_seen_assessment_dialog') ?? false;
+
+    if (!hasSeenWelcomeDialog) {
+      setState(() {
+        _showWelcomeDialog = true;
+      });
+    } else if (!hasSeenAssessmentDialog) {
       setState(() {
         _showAssessmentDialog = true;
       });
@@ -46,6 +59,150 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     return ApiService.getDashboardData(token);
+  }
+
+  // دالة جديدة لحساب "استمرار المشاهدة" يدوياً
+  Map<String, dynamic>? _calculateContinueData(List<dynamic> courses) {
+    if (courses.isEmpty) return null;
+
+    // ترتيب الكورسات حسب order (مفترض أنها مرتبة)
+    courses.sort((a, b) => (a['order'] ?? 0).compareTo(b['order'] ?? 0));
+
+    for (var course in courses) {
+      // نتحقق إذا كان الكورس مفتوحاً
+      if (course['is_unlocked'] != true) continue;
+
+      final int courseId = course['id'];
+
+      // نجلب قائمة الدروس لهذا الكورس (سنقوم بطلبها بشكل منفصل)
+      // لكن لتبسيط الأمور، سنفترض أننا نحتاج دالة إضافية
+      // لهذا سنضيف دالة مساعدة في ApiService
+    }
+
+    // في حال لم نجد شيئاً
+    return null;
+  }
+
+  // دالة جديدة لجلب أول درس غير مكتمل من الكورس
+  Future<Map<String, dynamic>?> _getFirstIncompleteLesson(int courseId) async {
+    try {
+      final lessons = await ApiService.getLessonsForCourse(courseId);
+
+      // ترتيب الدروس حسب order
+      lessons.sort((a, b) => (a['order'] ?? 0).compareTo(b['order'] ?? 0));
+
+      for (var lesson in lessons) {
+        // إذا كان الدرس مفتوحاً وغير مكتمل
+        if (lesson['is_unlocked'] == true && lesson['is_completed'] == false) {
+          return {
+            'course_id': courseId,
+            'lesson_id': lesson['id'],
+            'lesson_title': lesson['title'],
+            'remaining_lessons': _countRemainingLessons(
+              lessons,
+              lesson['order'],
+            ),
+          };
+        }
+      }
+
+      return null;
+    } catch (e) {
+      print('Error fetching lessons for course $courseId: $e');
+      return null;
+    }
+  }
+
+  // دالة مساعدة لحساب عدد الدروس المتبقية
+  int _countRemainingLessons(List<dynamic> lessons, int currentLessonOrder) {
+    int count = 0;
+    for (var lesson in lessons) {
+      if (lesson['order'] > currentLessonOrder &&
+          lesson['is_unlocked'] == false) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  // دالة جديدة لعرض بانر استمرار المشاهدة
+  Widget? _buildContinueLearningWidget(List<dynamic> courses) {
+    if (courses.isEmpty) return null;
+
+    return FutureBuilder<Map<String, dynamic>?>(
+      future: _findFirstIncompleteLesson(courses),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const SizedBox(
+            height: 120,
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        if (snapshot.hasData && snapshot.data != null) {
+          final data = snapshot.data!;
+          return Column(
+            children: [
+              _buildContinueBanner(context, data),
+              const SizedBox(height: 28),
+            ],
+          );
+        }
+
+        return const SizedBox.shrink();
+      },
+    );
+  }
+
+  // دالة جديدة للبحث عن أول درس غير مكتمل في جميع الكورسات
+  Future<Map<String, dynamic>?> _findFirstIncompleteLesson(
+    List<dynamic> courses,
+  ) async {
+    // ترتيب الكورسات حسب order
+    courses.sort((a, b) => (a['order'] ?? 0).compareTo(b['order'] ?? 0));
+
+    for (var course in courses) {
+      if (course['is_unlocked'] != true) continue;
+
+      try {
+        final lessons = await ApiService.getLessonsForCourse(course['id']);
+
+        // ترتيب الدروس حسب order
+        lessons.sort((a, b) => (a['order'] ?? 0).compareTo(b['order'] ?? 0));
+
+        for (var lesson in lessons) {
+          if (lesson['is_unlocked'] == true &&
+              lesson['is_completed'] == false) {
+            // حساب عدد الدروس المتبقية
+            int remaining = 0;
+            for (var l in lessons) {
+              if (l['order'] > lesson['order'] && l['is_unlocked'] == false) {
+                remaining++;
+              }
+            }
+
+            return {
+              'course_id': course['id'],
+              'lesson_id': lesson['id'],
+              'lesson_title': lesson['title'],
+              'remaining_lessons': remaining,
+            };
+          }
+        }
+      } catch (e) {
+        print('Error loading lessons for course ${course['id']}: $e');
+        continue;
+      }
+    }
+
+    return null;
+  }
+
+  // دالة جديدة لعرض بانر التقييم
+  Widget _buildAssessmentBannerWithButton(BuildContext context) {
+    return Column(
+      children: [_buildAssessmentBanner(context), const SizedBox(height: 28)],
+    );
   }
 
   @override
@@ -80,11 +237,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ? data['courses'] as List<dynamic>
                 : [];
 
-            final Map<String, dynamic>? continueData = data['continue_data'];
             final bool assessmentNeeded = data['assessment_needed'] ?? false;
 
-            // Show assessment dialog only once for new users
-            if (_showAssessmentDialog && !_dialogShownThisSession) {
+            // Show welcome dialog first, then assessment dialog
+            if (_showWelcomeDialog && !_welcomeDialogShownThisSession) {
+              _welcomeDialogShownThisSession = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _showWelcomeDialogNow();
+              });
+            } else if (_showAssessmentDialog && !_dialogShownThisSession) {
               _dialogShownThisSession = true;
               WidgetsBinding.instance.addPostFrameCallback((_) async {
                 final prefs = await SharedPreferences.getInstance();
@@ -95,9 +256,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   builder: (context) => AlertDialog(
                     title: const Text('ابدأ اختبار تحديد المستوى'),
                     content: const Text(
-                      'مرحبا! لنبدأ رحلتك التعليمية بشكل صحيح.\n'
-                      'ابدأ الاختبار الآن لنحدد مستواك الحقيقي ونقدم لك الدروس المناسبة.\n\n'
-                      'ميزة "استمرار المشاهدة" متاحة فقط بعد إكمال التقييم.',
+                      'الآن بعد أن تعرفت على التطبيق، حان وقت اختبار تحديد المستوى!\n\n'
+                      'هذا الاختبار سيساعدنا على تقديم المحتوى المناسب لك.',
                       textAlign: TextAlign.right,
                     ),
                     actions: [
@@ -171,9 +331,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                   const SizedBox(height: 24),
 
-                  // Stats row - FIXED OVERFLOW
+                  // Stats row
                   SizedBox(
-                    height: 110, // Fixed height to prevent overflow
+                    height: 110,
                     child: Row(
                       children: [
                         _buildStatItem(
@@ -202,22 +362,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                   const SizedBox(height: 28),
 
-                  // Continue learning banner - ONLY if user has not completed assessment
-                  // AND there's a lesson in progress that's published
-                  if (!assessmentNeeded && continueData != null) ...[
-                    if (continueData['lesson_id'] != null &&
-                        continueData['course_id'] != null) ...[
-                      _buildContinueBanner(context, continueData),
-                      const SizedBox(height: 28),
-                    ],
-                  ]
-                  // Assessment banner (only if no continue data but assessment is needed)
-                  else if (assessmentNeeded &&
-                      (continueData == null ||
-                          continueData['lesson_id'] == null)) ...[
-                    _buildAssessmentBanner(context),
-                    const SizedBox(height: 28),
-                  ],
+                  // Continue learning banner (محسوبة يدوياً)
+                  if (!assessmentNeeded)
+                    FutureBuilder<Widget?>(
+                      future: _findFirstIncompleteLesson(courses).then((data) {
+                        if (data != null) {
+                          return _buildContinueBanner(context, data);
+                        }
+                        return null;
+                      }),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const SizedBox(
+                            height: 120,
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+
+                        if (snapshot.hasData && snapshot.data != null) {
+                          return Column(
+                            children: [
+                              snapshot.data!,
+                              const SizedBox(height: 28),
+                            ],
+                          );
+                        }
+
+                        return const SizedBox.shrink();
+                      },
+                    )
+                  else
+                    _buildAssessmentBannerWithButton(context),
 
                   // Courses section title
                   Row(
@@ -250,6 +426,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
+
                   // Horizontal courses list
                   SizedBox(
                     height: 278,
@@ -281,8 +458,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       ),
 
-      // Replace JUST the bottomNavigationBar section in your DashboardScreen.dart
-      // Find this section (around line 230-260) and replace it:
+      // Bottom Navigation Bar (بدون تغيير)
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           borderRadius: const BorderRadius.only(
@@ -324,14 +500,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             },
             type: BottomNavigationBarType.fixed,
             backgroundColor: Colors.white,
-            selectedItemColor: const Color(
-              0xFF0D6FB0,
-            ), // Primary blue from your dashboard
+            selectedItemColor: const Color(0xFF0D6FB0),
             unselectedItemColor: Colors.grey[600],
             selectedLabelStyle: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              fontFamily: 'Cairo', // Use your Arabic font if available
+              fontFamily: 'Cairo',
             ),
             unselectedLabelStyle: const TextStyle(
               fontSize: 10,
@@ -615,8 +789,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     Color color,
   ) {
     return Flexible(
-      // ← Changed from Expanded to Flexible
-      fit: FlexFit.tight, // ← ensures it fills available space without overflow
+      fit: FlexFit.tight,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 2),
         padding: const EdgeInsets.all(12),
@@ -650,7 +823,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   child: Icon(icon, color: color, size: 18),
                 ),
                 Flexible(
-                  // ← Added Flexible here for the value text
                   child: Text(
                     value,
                     style: TextStyle(
@@ -693,7 +865,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '+${data['remaining_lessons'] ?? 0} دروس متبقية',
+                  '${data['remaining_lessons'] ?? 0} دروس متبقية في هذا الكورس',
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 17,
@@ -701,9 +873,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'استمر من حيث توقفت',
-                  style: TextStyle(fontSize: 15),
+                Text(
+                  'استمر في "${data['lesson_title'] ?? 'الدرس'}"',
+                  style: const TextStyle(fontSize: 15),
                 ),
                 const SizedBox(height: 16),
                 SizedBox(
@@ -920,6 +1092,248 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ],
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // دالة جديدة لعرض نافذة الترحيب (من الإضافة السابقة)
+  void _showWelcomeDialogNow() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: Container(
+          width: double.infinity,
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.85,
+          ),
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0D6FB0).withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.waving_hand,
+                  size: 48,
+                  color: Color(0xFF0D6FB0),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'مرحباً بك في الموريتاني! 🎉',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF0D6FB0),
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'دليل سريع لتبدأ رحلتك التعليمية',
+                style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      _buildGuideItem(
+                        icon: Icons.menu_book,
+                        title: 'الدورات والدروس',
+                        description:
+                            'كل دورة تحتوي على دروس متسلسلة. أول دورة وأول درس مفتوحان لك مباشرة.',
+                      ),
+                      _buildGuideItem(
+                        icon: Icons.lock_open,
+                        title: 'كيف تفتح الدروس التالية؟',
+                        description:
+                            'عند إكمال درس بنجاح (80% في الاختبار)، يُفتح الدرس التالي تلقائياً.',
+                      ),
+                      _buildGuideItem(
+                        icon: Icons.stars,
+                        title: 'النقاط (XP) والمستويات',
+                        description:
+                            'كل درس تكتمله = 10 نقاط. كل 1000 نقطة = مستوى جديد!',
+                      ),
+                      _buildGuideItem(
+                        icon: Icons.emoji_events,
+                        title: 'لوحة المتصدرين',
+                        description:
+                            'تنافس مع الآخرين وارتقِ في الترتيب بناءً على نقاطك.',
+                      ),
+                      _buildGuideItem(
+                        icon: Icons.favorite,
+                        title: 'المفضلة',
+                        description:
+                            'اضغط على القلب ♥ في أي درس لإضافته إلى المفضلة والعودة إليه لاحقاً.',
+                      ),
+                      _buildGuideItem(
+                        icon: Icons.quiz,
+                        title: 'اختبار تحديد المستوى',
+                        description:
+                            'بعد هذه النافذة، سيظهر لك اختبار قصير لتحديد مستواك الحقيقي.',
+                        highlight: true,
+                      ),
+                      _buildGuideItem(
+                        icon: Icons.play_circle,
+                        title: 'استمرار المشاهدة',
+                        description:
+                            'يمكنك العودة لإكمال الدرس الذي توقفت عنده من البانر الأزرق في الصفحة الرئيسية.',
+                      ),
+                      _buildGuideItem(
+                        icon: Icons.navigation,
+                        title: 'التنقل بين الصفحات',
+                        description:
+                            'استخدم القائمة السفلية للتنقل بين: الرئيسية، الدروس، المتصدرين، حسابك.',
+                      ),
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.amber.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Colors.amber.withOpacity(0.3),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.lightbulb, color: Colors.amber[700]),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'نصيحة: ابدأ بالدرس الأول ثم تابع بالترتيب. كل درس يبني على الذي قبله!',
+                                style: TextStyle(
+                                  color: Colors.amber[800],
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: ElevatedButton(
+                  onPressed: () async {
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setBool('has_seen_welcome_dialog', true);
+
+                    Navigator.pop(context);
+
+                    setState(() {
+                      _showWelcomeDialog = false;
+                      if (prefs.getBool('has_seen_assessment_dialog') ==
+                          false) {
+                        _showAssessmentDialog = true;
+                      }
+                    });
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0D6FB0),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    elevation: 2,
+                  ),
+                  child: const Text(
+                    'فهمت، لنبدأ الرحلة! 🚀',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // دالة مساعدة لبناء عناصر الدليل
+  Widget _buildGuideItem({
+    required IconData icon,
+    required String title,
+    required String description,
+    bool highlight = false,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: highlight ? const Color(0xFFE8F4FF) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: highlight ? const Color(0xFF0D6FB0) : Colors.grey.shade200,
+          width: highlight ? 1.5 : 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: highlight
+                  ? const Color(0xFF0D6FB0).withOpacity(0.1)
+                  : Colors.grey.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              icon,
+              color: highlight ? const Color(0xFF0D6FB0) : Colors.grey.shade700,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: highlight ? const Color(0xFF0D6FB0) : Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  description,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.grey.shade700,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
